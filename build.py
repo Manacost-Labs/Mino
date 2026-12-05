@@ -64,6 +64,8 @@ def main():
     payload = json.dumps(entries, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     template = (ROOT / "web/index.html").read_text(encoding="utf-8")
     page = args.out / "battlegrounds-hover.html"
+    for key, path in (("__BOARD_CSS__", "board.css"), ("__BOARD_JS__", "board.js")):
+        template = template.replace(key, (ROOT / "web" / path).read_text(encoding="utf-8"))
     page.write_text(template.replace("__ASSETS__", payload), encoding="utf-8")
     print(png.resolve())
     print(page.resolve())

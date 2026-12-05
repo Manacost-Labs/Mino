@@ -47,3 +47,13 @@ uv run --python 3.14 --with-requirements requirements.txt python build.py
 - Полные карты из [библиотеки Blizzard](https://hearthstone.blizzard.com/ru-ru/battlegrounds), [примечаний к обновлению 16.4](https://hearthstone.blizzard.com/ru-ru/news/23312587) и [Hearthstone Wiki](https://hearthstone.wiki.gg/wiki/Battlegrounds/Wildfire_Elemental_(golden)).
 
 Игровые ресурсы, кэш и результаты сборки хранятся локально. Права на ресурсы Hearthstone принадлежат их правообладателям.
+
+## Вставка на hs-manacost.ru
+
+После подготовки игровых файлов команда `npm run build:wordpress` создаёт `dist/manacost-bg-board.zip`. Установите архив через «Плагины → Добавить новый → Загрузить плагин» и активируйте **Манакост — Поля сражений**. Поставьте блок «Шорткод» в нужное место статьи и вставьте:
+
+```text
+[manacost_bg_board]
+```
+
+В архив входят миниатюры, полные карты и анимация. WordPress отдаёт их с того же сайта. Полная карта загружается при первом открытии. После установки PHP обслуживает шорткод, а JavaScript обрабатывает действия читателя. Node.js и Python нужны для подготовки архива на машине разработчика.

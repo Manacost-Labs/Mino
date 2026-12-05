@@ -3,13 +3,17 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "assets:unity": "uv run --python 3.14 --with-requirements requirements.txt python build.py --client-assets-only",
-    "build": "node build.mjs"
+    "build": "node build.mjs",
+    "build:wordpress": "node build.mjs --wordpress"
   },
   "dependencies": {
     "@napi-rs/canvas": "1.2.1",
+    "fflate": "0.8.3",
     "sharp": "0.35.6"
   }
 }
