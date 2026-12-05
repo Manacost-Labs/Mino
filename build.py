@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 
 from PIL import Image
-from scripts.assets import prepare_assets
+from scripts.assets import extract_client_assets, prepare_assets
 from scripts.compose import compose, lineup
 
 ROOT = Path(__file__).resolve().parent
@@ -44,7 +44,13 @@ def main():
     parser.add_argument("--game-dir", type=Path, default=Path("/Applications/Hearthstone"))
     parser.add_argument("--cache", type=Path, default=ROOT / "build/cache")
     parser.add_argument("--out", type=Path, default=ROOT / "dist")
+    parser.add_argument("--client-assets-only", action="store_true", help="Extract the three local Unity assets for Node.js")
     args = parser.parse_args()
+
+    if args.client_assets_only:
+        extract_client_assets(args.game_dir, args.cache / "client")
+        print((args.cache / "client").resolve())
+        return
 
     cards = json.loads((ROOT / "cards.json").read_text(encoding="utf-8"))
     prepare_assets(cards, args.cache, args.game_dir)

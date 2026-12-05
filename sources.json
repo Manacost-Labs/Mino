@@ -1,0 +1,11 @@
+{
+  "artBase": "https://art.hearthstonejson.com/v1/512x",
+  "spriteBase": "https://raw.githubusercontent.com/HearthSim/Joust/112f7c30956cdb625d37f6457812b2b09d5279ea/assets/images",
+  "sprites": [
+    "inplay_minion_hide_stats",
+    "inplay_minion_hide_stats_premium",
+    "inplay_minion_taunt",
+    "inplay_minion_divine_shield",
+    "icon_deathrattle"
+  ]
+}

@@ -1,5 +1,6 @@
 """Read local Unity assets and cache the published image files."""
 
+import json
 import os
 import re
 from pathlib import Path
@@ -8,15 +9,7 @@ from urllib.request import Request, urlopen
 from PIL import Image
 import UnityPy
 
-JOUST = (
-    "https://raw.githubusercontent.com/HearthSim/Joust/"
-    "112f7c30956cdb625d37f6457812b2b09d5279ea/assets/images"
-)
-ART = "https://art.hearthstonejson.com/v1/512x"
-JOUST_SPRITES = (
-    "inplay_minion_hide_stats", "inplay_minion_hide_stats_premium",
-    "inplay_minion_taunt", "inplay_minion_divine_shield", "icon_deathrattle",
-)
+SOURCES = json.loads((Path(__file__).resolve().parents[1] / "sources.json").read_text(encoding="utf-8"))
 
 
 def download(url, destination):
@@ -111,9 +104,9 @@ def extract_client_assets(game_dir, cache):
 
 def prepare_assets(cards, cache, game_dir):
     extract_client_assets(game_dir, cache / "client")
-    for name in JOUST_SPRITES:
-        download(f"{JOUST}/{name}.png", cache / "sprites" / f"{name}.png")
+    for name in SOURCES["sprites"]:
+        download(f"{SOURCES['spriteBase']}/{name}.png", cache / "sprites" / f"{name}.png")
     for card in cards:
         card_id = card["id"]
-        download(f"{ART}/{card_id}.webp", cache / "art" / f"{card_id}.webp")
+        download(f"{SOURCES['artBase']}/{card_id}.webp", cache / "art" / f"{card_id}.webp")
         download(card["image"], cache / "cards" / f"{card_id}.png")
