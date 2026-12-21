@@ -13,7 +13,7 @@
     "build:wordpress": "node build.mjs --wordpress",
     "example": "node example.mjs",
     "test": "node --test tests/api.test.mjs",
-    "test:bindings": "node tests/bindings.mjs"
+    "test:bindings": "python3 tests/bindings.py"
   },
   "dependencies": {
     "@napi-rs/canvas": "1.2.1",

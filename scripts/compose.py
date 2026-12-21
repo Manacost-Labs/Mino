@@ -123,6 +123,8 @@ def assemble(cache, card, wind, font):
                 name += "_premium"
             apply(layer, sprite(cache, name))
 
+    if font is None:  # Export the frame and portrait without dynamic stats.
+        return layer
     layout = SOURCES["stats"]
     for index, (cx, cy) in enumerate(layout["centers"]):
         stat = (attack, health)[index]

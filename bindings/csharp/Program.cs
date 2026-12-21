@@ -2,6 +2,12 @@ using System;
 
 try
 {
+    if (args.Length > 0 && args[0] == "--json")
+    {
+        var request = System.Text.Json.JsonSerializer.Deserialize<System.Text.Json.JsonElement>(Console.In.ReadToEnd());
+        Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(await Mino.RenderBoardAsync(".", request)));
+        return;
+    }
     int bonus = args.Length > 0 ? int.Parse(args[0]) : 6;
     int damage = args.Length > 1 ? int.Parse(args[1]) : 2;
     int max = 3 + bonus;

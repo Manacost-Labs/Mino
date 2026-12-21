@@ -6,6 +6,12 @@ set_exception_handler(static function (Throwable $error): void {
     exit(1);
 });
 
+if (($argv[1] ?? '') === '--json') {
+    $request = json_decode(stream_get_contents(STDIN), true, 512, JSON_THROW_ON_ERROR);
+    echo json_encode(Mino\renderBoard($request), JSON_THROW_ON_ERROR), PHP_EOL;
+    exit;
+}
+
 $bonus = (int) ($argv[1] ?? 6);
 $damage = (int) ($argv[2] ?? 2);
 $max = 3 + $bonus;

@@ -21,30 +21,58 @@ Mino собирает от одного до семи существ в ряд �
 <a id="start"></a>
 ## Быстрый старт
 
-Установите [Node.js 22+](https://nodejs.org/) и [uv](https://docs.astral.sh/uv/). Для извлечения игровых ресурсов нужна локальная установка Hearthstone. Ниже указан стандартный путь macOS. В Windows передайте путь к папке с `Hearthstone_Data` и `Data`.
+**Node.js не обязателен.** PHP, Python, C#, Rust и Go рисуют карты и собирают архивы внутри своего процесса. Для JavaScript можно выбрать Bun или Node.js.
+
+### 1. Подготовьте ресурсы один раз
+
+Установите [uv](https://docs.astral.sh/uv/) на машине с Hearthstone. В примере указан стандартный путь macOS. В Windows передайте путь к папке с `Hearthstone_Data` и `Data`.
 
 ```sh
 git clone https://github.com/Manacost-Labs/Mino.git
 cd Mino
-npm ci
-npm run assets:unity -- --game-dir "/Applications/Hearthstone"
-npm run build:all
+uv run --python 3.14 --with-requirements requirements.txt python prepare.py --game-dir "/Applications/Hearthstone"
 ```
 
-Откройте **`dist/index.html`** в браузере. В галерее пять примеров. Рядом с ней лежат отдельные HTML и PNG для каждого ряда. Сервер не требуется.
+[prepare.py](prepare.py) извлечёт ресурсы Unity и загрузит иллюстрации для пяти режимов. Для первого запуска нужен интернет. Если кэш уже заполнен, выполните ту же команду без `--game-dir`.
 
-> **Обновление с предыдущей версии.** Повторите `npm run assets:unity`, чтобы извлечь текстуры перерождения. На первой сборке также понадобится интернет для загрузки изображений. После заполнения кэша готовые составы собираются офлайн.
+**На сервере** для PHP, Python, C#, Rust или Go достаточно кода выбранного языка, его библиотек и папки `build/cache/portable/`. Папку можно скопировать с машины подготовки. Для PHP, C#, Rust и Go на сервере не требуются ни Python, ни JavaScript. Для нового ID добавьте полные записи карт через `prepare.py --cards my-board.json` и обновите папку ресурсов. Извлечённые материалы в Git не входят.
+
+### 2. Выберите среду
+
+| Язык | Зависимости отрисовки |
+| --- | --- |
+| PHP | PHP 8.1+, Imagick и расширение ZIP для WordPress |
+| Python | Python 3 и Pillow, установка через `python3 -m pip install Pillow` |
+| C# | .NET 10 SDK, пакеты SkiaSharp указаны в проекте |
+| Rust | Rust и Cargo, зависимости в Cargo.toml |
+| Go | Go 1.20+, зависимости в go.mod |
+| JavaScript | `bun install --ignore-scripts` или Node.js 22+ и `npm ci`. Использует исходный кэш `build/cache/` целиком. |
+
+Для запуска [примера](#languages) достаточно одной строки из таблицы ниже. Сборка зависимостей при первом запуске может потребовать доступа к сети.
+
+<details>
+<summary><strong>Общая галерея из пяти режимов на JavaScript</strong></summary>
+
+```sh
+bun install --ignore-scripts
+bun scripts/gallery.mjs
+bun build.mjs --wordpress
+```
+
+Для Node.js используйте `npm ci`, `npm run build:all` и `npm run build:wordpress`. Откройте **`dist/index.html`** в браузере. Рядом с галереей лежат отдельные HTML и PNG для каждого ряда. Сервер не требуется.
+
+</details>
 
 <a id="languages"></a>
 ## Примеры на шести языках
 
-Напишите расчёт на удобном языке. За изображение отвечает один движок Node.js. Адаптеры передают ему данные через стандартный ввод и возвращают пути к файлам. Сервер не нужен. После [первой сборки](#start) достаточно Node.js и среды выбранного языка.
+У всех версий одинаковые имена свойств. Числа и эффекты рассчитываются на выбранном языке. При сравнении разных графических библиотек возможны небольшие различия в сглаживании и прозрачности.
 
 Все команды запускаются из корня Mino. Первое число задаёт бонус, второе — урон. Уберите оба аргумента, чтобы получить пример с картинки ниже.
 
 | Язык | Где менять карты | Запуск с бонусом 12 и уроном 4 |
 | --- | --- | --- |
-| JavaScript | [example.mjs](example.mjs) | `npm run example -- 12 4` |
+| JavaScript | [example.mjs](example.mjs) | `bun example.mjs 12 4` |
 | PHP | [example.php](bindings/php/example.php) | `php bindings/php/example.php 12 4` |
 | Python | [example.py](bindings/python/example.py) | `python3 bindings/python/example.py 12 4` |
 | C# | [Program.cs](bindings/csharp/Program.cs) | `dotnet run --project bindings/csharp -- 12 4` |
@@ -53,12 +81,12 @@ npm run build:all
 
 В `dist/` появится каталог `example`, `php`, `python`, `csharp`, `rust` или `go`. В каждом лежат `standard-minions.png` и `standard-hover.html`. Тассариан после усиления и урона будет иметь 15 атаки и 11 здоровья из 15.
 
-[Как подключить адаптеры к своему коду](bindings/README.md) · [Все эффекты](#effects)
+[Как подключить библиотеки к своему коду](bindings/README.md) · [Все эффекты](#effects)
 
 <a id="javascript"></a>
 ## Управление картами из JavaScript
 
-Откройте [example.mjs](example.mjs) и измените числа или свойства. Команда `npm run example` сохранит PNG и интерактивный HTML в `dist/example/`. Для другого результата можно передать два числа прямо при запуске. Например, `npm run example -- 12 4` прибавит 12 к характеристикам и нанесёт Тассариану 4 урона.
+Откройте [example.mjs](example.mjs) и измените числа или свойства. Команда `bun example.mjs` или `npm run example` сохранит PNG и интерактивный HTML в `dist/example/`. Для другого результата можно передать два числа прямо при запуске. Например, `npm run example -- 12 4` прибавит 12 к характеристикам и нанесёт Тассариану 4 урона.
 
 <div align="center">
 <img src="docs/example.webp" width="600" alt="Мурмия 7/7 со щитом, золотой Тассариан 9/7 после урона и Мурмия 7/1 без перерождения">
@@ -197,6 +225,8 @@ npm run build -- --mode wild --cards my-board.json --out dist/my-board
 <a id="wordpress"></a>
 ## WordPress
 
+Без Node.js передайте `wordpress: true` в [библиотеку своего языка](bindings/README.md#общие-параметры). Для JavaScript с Bun используйте `bun build.mjs --wordpress --mode wild --cards my-board.json`. Вариант через npm приведён ниже.
+
 ```sh
 npm run build:wordpress -- --mode wild --cards my-board.json
 ```
@@ -210,7 +240,9 @@ npm run build:wordpress -- --mode wild --cards my-board.json
 <a id="checks"></a>
 ## Проверка и разработка
 
-Для проверки всех шести языков запустите `npm run test:bindings` после установки всех сред и сборки галереи. Тест перезапишет результаты примеров, сравнит PNG и HTML с JavaScript побайтно и проверит передачу ошибок.
+После подготовки ресурсов запустите `python3 tests/bindings.py` с Pillow и всеми пятью средами. Тест собирает примеры, затем запускает их с пустым `PATH`. Он проверяет пять режимов, свои характеристики, содержимое HTML, PNG и ZIP для WordPress, а также обработку ошибок. Сравнение изображений учитывает небольшие различия сглаживания. Результаты записываются во временную папку.
+
+Отдельные проверки JavaScript с Node.js
 
 ```sh
 npm run build:all

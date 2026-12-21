@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"log"
 	"os"
@@ -21,6 +22,20 @@ func number(index, fallback int) int {
 }
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "--json" {
+		var board mino.Board
+		if err := json.NewDecoder(os.Stdin).Decode(&board); err != nil {
+			log.Fatal(err)
+		}
+		files, err := mino.RenderBoard("../..", board)
+		if err != nil {
+			log.Fatal(err)
+		}
+		if err = json.NewEncoder(os.Stdout).Encode(files); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	bonus, damage := number(1, 6), number(2, 2)
 	maximum := 3 + bonus
 	files, err := mino.RenderBoard("../..", mino.Board{
