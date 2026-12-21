@@ -54,8 +54,7 @@ def main():
 
     if not args.client_assets_only and not args.from_client:
         cards = json.loads(args.cards.read_text(encoding="utf-8")) if args.cards else None
-        cache = args.cache if (args.cache / "portable/manifest.json").is_file() else None
-        result = render_board(cards, mode=args.mode, out=args.out, cache=cache)
+        result = render_board(cards, mode=args.mode, out=args.out, cache=args.cache)
         print(result["png"], result["html"], sep="\n")
         return
 

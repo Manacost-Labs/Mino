@@ -47,8 +47,40 @@ def compare(image, other):
     assert max(ImageStat.Stat(diff).mean) < 1.5
 
 
+def check_cached(work, commands):
+    # Synthetic IDs guarantee that no built-in record can satisfy the request.
+    cache = work / "cache/remote"
+    cache.mkdir(parents=True)
+    pack = ROOT / "assets/portable"
+    records = [
+        dict(id="TEST_001", name="Тест", type="MINION", attack=4, health=5,
+             rarity="LEGENDARY", mechanics=["DIVINE_SHIELD", "TAUNT"]),
+        dict(id="TEST_002", name="Заклинание", type="SPELL"),
+    ]
+    (cache / "cards.json").write_text(json.dumps(records))
+    for record in records:
+        shutil.copyfile(pack / "CORE_ULD_723-card.png", cache / (record["id"] + ".png"))
+    Image.new("RGB", (512, 512), "teal").save(cache / "TEST_001.webp")
+    for name, cmd in commands.items():
+        dest = work / name / "cached"
+        request = dict(cache=str(cache.parent), out=str(dest), mode="standard", cards=[
+            dict(id="TEST_001", attack=13), dict(id="TEST_002"), dict(id="TEST_001", shield=False)
+        ])
+        result = run(name, cmd, request)
+        assert not result.returncode, (name, result.stderr)
+        page = (dest / "standard-hover.html").read_text(encoding="utf-8")
+        entries = json.loads(re.search('class="manacost-board-assets">([^<]+)', page)[1])
+        assert [x["label"] for x in entries] == ["Тест, атака 13, здоровье 5", "Заклинание", "Тест, атака 4, здоровье 5"]
+        assert entries[0]["portrait"] != entries[2]["portrait"]
+        for key in ["UNKNOWN_TEST_ID", "../wrong"]:
+            failed = run(name, cmd, dict(request, cards=[dict(id=key)]))
+            assert failed.returncode and failed.stderr, name
+        print(name, "cached lookup passed", flush=True)
+
+
 def check(work):
     commands = build(work)
+    check_cached(work, commands)
     custom = [
         {"id": "CORE_ULD_723", "attack": 13, "health": 13, "shield": True},
         {"id": "RLK_223", "attack": 15, "health": 11, "maxHealth": 15, "gold": True},

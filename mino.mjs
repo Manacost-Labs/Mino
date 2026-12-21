@@ -1,3 +1,4 @@
+import { lookup } from "./scripts/remote.mjs";
 import { existsSync, readFileSync } from "node:fs";
 import { bundled, composePortable } from "./scripts/portable.mjs";
 import { extendPack } from "./scripts/import.mjs";
@@ -14,13 +15,14 @@ function dataUrl(type, image) {
 }
 
 async function cardEntry(card, pack) {
-  const fullCard = await readFile(join(pack, card.id + "-card.png"));
+  const fullCard = await readFile(card.full ?? join(pack, card.id + "-card.png"));
   const { width, height } = await sharp(fullCard).metadata();
+  if (card.plain) return { id: card.id, label: card.name, cardAlt: card.name, card: fullCard, cardWidth: width, cardHeight: height };
   const [attack, health] = card.stats;
   const [baseAttack, baseHealth] = card.baseStats;
   return {
     label: `${card.name}, атака ${attack}, здоровье ${health}`,
-    cardAlt: `${card.name}. Базовые характеристики ${baseAttack} / ${baseHealth}. ${card.text}`,
+    cardAlt: `${card.name}. Базовые характеристики ${baseAttack} / ${baseHealth}. ${card.text ?? ""}`.trim(),
     id: card.id,
     card: fullCard,
     cardWidth: width,
@@ -73,12 +75,13 @@ function resolveCard(input, preset, catalog) {
         || typeof input.image !== "string" || typeof input.name !== "string") {
       throw new Error("Invalid minion: " + input.id);
     }
-    return minion(input);
+    const { full, art, plain, ...record } = input;
+    return minion(record);
   }
   const { id, ...options } = input;
   const base = preset.find((card) => card.id === id) ?? (Object.hasOwn(catalog, id) ? catalog[id] : undefined);
   if (!base) throw new Error(`Unknown minion ${id} in this mode. Supply a full card or change mode.`);
-  return minion(base, options);
+  return base.plain ? base : minion(base, options);
 }
 
 /** Render an ordered list of full cards or { id, attack, health, ...flags } overrides. */
@@ -94,6 +97,7 @@ export async function renderBoard({
   const local = join(cache, "portable");
   let pack = existsSync(join(local, "manifest.json")) ? local : bundled;
   let manifest = JSON.parse(await readFile(join(pack, "manifest.json"), "utf8"));
+  await lookup(inputs, manifest.catalog, cache);
   const cards = inputs.map((input) => resolveCard(input, preset, manifest.catalog));
   const missing = cards.filter(card => manifest.catalog[card.id]?.image !== card.image);
   if (missing.length) {

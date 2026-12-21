@@ -19,10 +19,27 @@ export async function composePortable(pack, cards, manifest) {
     const canvas = createCanvas(600, 700);
     const ctx = canvas.getContext("2d");
     ctx.imageSmoothingQuality = "high";
+    if (card.plain) {
+      const full = await loadImage(card.full);
+      const zoom = Math.min(600 / full.width, 700 / full.height);
+      const w = Math.round(full.width * zoom), h = Math.round(full.height * zoom);
+      ctx.drawImage(full, Math.floor((600-w)/2), Math.floor((700-h)/2), w, h);
+      return canvas;
+    }
     const flags = new Set(card.effects);
     const gold = flags.has("gold") ? "-gold" : "";
     if (flags.has("taunt")) ctx.drawImage(await load("taunt" + gold), 0, 0);
-    ctx.drawImage(await load(card.id + gold), 0, 0);
+    if (card.art) {
+      const layer = createCanvas(600, 700);
+      const pen = layer.getContext("2d");
+      const art = await loadImage(card.art);
+      const z = Math.max(350/art.width, 470/art.height);
+      pen.drawImage(art, (art.width-350/z)*.5, (art.height-470/z)*.46, 350/z, 470/z, 125, 90, 350, 470);
+      pen.globalCompositeOperation = "destination-in";
+      pen.drawImage(await loadImage(join(bundled, "mask" + gold + ".png")), 0, 0);
+      ctx.drawImage(layer, 0, 0);
+      ctx.drawImage(await loadImage(join(bundled, "frame" + gold + ".png")), 0, 0);
+    } else ctx.drawImage(await load(card.id + gold), 0, 0);
     for (const layer of manifest.layers) {
       if (flags.has(layer)) ctx.drawImage(await load(layer === "legendary" ? layer + gold : layer), 0, 0);
     }

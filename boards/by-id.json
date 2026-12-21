@@ -1,0 +1,10 @@
+{
+  "mode": "standard",
+  "cards": [
+    { "id": "CS2_182", "attack": 7, "shield": true },
+    { "id": "EX1_116" },
+    { "id": "BG20_100" },
+    { "id": "CS2_029" },
+    { "id": "TB_BaconUps_166" }
+  ]
+}

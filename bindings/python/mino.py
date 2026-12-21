@@ -5,7 +5,11 @@ import json
 from pathlib import Path
 from zipfile import ZipFile
 
-from PIL import Image
+from PIL import Image, ImageOps
+if __package__:
+    from . import remote
+else:
+    import remote
 
 
 def png(image):
@@ -30,6 +34,10 @@ def label(pack, number, color):
 def portrait(pack, data, preset, spec):
     key = spec["id"]
     card = data["catalog"][key]
+    if card.get("plain"):
+        full = Image.open(card["full"]).convert("RGBA")
+        image = ImageOps.pad(full, (600, 700), color=(0, 0, 0, 0))
+        return image, dict(label=card["name"], cardAlt=card["cardAlt"], cardWidth=full.width, cardHeight=full.height)
     base = preset.get(key, card)
     values = list(spec.get("stats", base["stats"]))
     if len(values) != 2:
@@ -57,6 +65,9 @@ def portrait(pack, data, preset, spec):
     for name in ["taunt", key, *data["layers"]]:
         if name == key or name in effects:
             gold = "gold" in effects and name in ("taunt", key, "legendary")
+            if name == key and "art" in card:
+                image.alpha_composite(remote.framed(pack, card["art"], gold))
+                continue
             with Image.open(pack / (name + ("-gold" if gold else "") + ".png")) as layer:
                 image.alpha_composite(layer.convert("RGBA"))
     for i, (x, y) in enumerate(data["centers"]):
@@ -70,7 +81,11 @@ def portrait(pack, data, preset, spec):
 
 
 def render_board(cards=None, *, mode="battlegrounds", out="dist", cache=None, wordpress=False):
-    pack = (Path(cache) if cache else Path(__file__).resolve().parents[2] / "assets") / "portable"
+    root = Path(__file__).resolve().parents[2]
+    pack = root / "assets/portable"
+    if cache and (Path(cache) / "portable/manifest.json").exists():
+        pack = Path(cache) / "portable"
+    cache = Path(cache) if cache else root / "build/cache"
     data = json.loads((pack / "manifest.json").read_text(encoding="utf-8"))
     title = data["titles"][mode]
     preset = {c["id"]: c for c in data["boards"][mode]}
@@ -78,6 +93,7 @@ def render_board(cards=None, *, mode="battlegrounds", out="dist", cache=None, wo
         cards = data["boards"][mode]
     if not 1 <= len(cards) <= 7:
         raise ValueError("Expected 1–7 minions")
+    remote.lookup(pack, cache / "remote", data, cards)
     out = Path(out).resolve()
     out.mkdir(parents=True, exist_ok=True)
     row = Image.new("RGBA", (600 + 526 * (len(cards) - 1), 700))
@@ -85,7 +101,7 @@ def render_board(cards=None, *, mode="battlegrounds", out="dist", cache=None, wo
     for i, spec in enumerate(cards):
         image, entry = portrait(pack, data, preset, spec)
         row.alpha_composite(image, (i * 526, 0))
-        full = (pack / (spec["id"] + "-card.png")).read_bytes()
+        full = data["catalog"][spec["id"]].get("full", pack / (spec["id"] + "-card.png")).read_bytes()
         if wordpress:
             entry["id"] = str(i)
             files[f"assets/cards/{i}-portrait.png"] = png(image)

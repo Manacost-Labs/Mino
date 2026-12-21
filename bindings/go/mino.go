@@ -27,6 +27,8 @@ type Board struct {
 type Files struct{ PNG, HTML, ZIP string }
 
 type cardData struct {
+	full                  []byte
+	art                   image.Image
 	ID, Name, CardAlt     string
 	CardWidth, CardHeight int
 	Stats, BaseStats      [2]int64
@@ -93,6 +95,10 @@ func (p pack) label(value int64, color string) (image.Image, error) {
 }
 
 func (p pack) portrait(base cardData, spec Card) (image.Image, map[string]any, error) {
+	if base.full != nil && base.art == nil {
+		img, err := p.remoteLayer(base, false)
+		return img, map[string]any{"label": base.Name, "cardAlt": base.Name, "cardWidth": base.CardWidth, "cardHeight": base.CardHeight}, err
+	}
 	raw, err := json.Marshal(spec)
 	if err != nil {
 		return nil, nil, err
@@ -170,6 +176,14 @@ func (p pack) portrait(base cardData, spec Card) (image.Image, map[string]any, e
 		if k != base.ID && !flags[k] {
 			continue
 		}
+		if k == base.ID && base.art != nil {
+			layer, err := p.remoteLayer(base, flags["gold"])
+			if err != nil {
+				return nil, nil, err
+			}
+			over(img, layer, 0, 0)
+			continue
+		}
 		if flags["gold"] && (k == base.ID || k == "taunt" || k == "legendary") {
 			k += "-gold"
 		}
@@ -213,8 +227,11 @@ func RenderBoard(root string, b Board) (Files, error) {
 	if b.Mode == "" {
 		b.Mode = "battlegrounds"
 	}
+	packDir := filepath.Join(root, "assets", "portable")
 	if b.Cache == "" {
-		b.Cache = filepath.Join(root, "assets")
+		b.Cache = filepath.Join(root, "build", "cache")
+	} else if _, err := os.Stat(filepath.Join(b.Cache, "portable", "manifest.json")); err == nil {
+		packDir = filepath.Join(b.Cache, "portable")
 	}
 	if b.Out == "" {
 		b.Out = "dist"
@@ -223,7 +240,7 @@ func RenderBoard(root string, b Board) (Files, error) {
 	if err != nil {
 		return Files{}, err
 	}
-	p := pack{dir: filepath.Join(b.Cache, "portable")}
+	p := pack{dir: packDir}
 	manifest, err := p.read("manifest.json")
 	if err != nil {
 		return Files{}, err
@@ -247,6 +264,9 @@ func RenderBoard(root string, b Board) (Files, error) {
 	if count < 1 || count > 7 {
 		return Files{}, fmt.Errorf("expected 1–7 minions")
 	}
+	if err := p.lookup(filepath.Join(b.Cache, "remote"), b.Cards); err != nil {
+		return Files{}, err
+	}
 	row := image.NewRGBA(image.Rect(0, 0, 600+526*(count-1), 700))
 	var entries []map[string]any
 	files := map[string][]byte{}
@@ -268,7 +288,10 @@ func RenderBoard(root string, b Board) (Files, error) {
 		if err != nil {
 			return Files{}, err
 		}
-		full, err := p.read(id + "-card.png")
+		full := base.full
+		if full == nil {
+			full, err = p.read(id + "-card.png")
+		}
 		if err != nil {
 			return Files{}, err
 		}

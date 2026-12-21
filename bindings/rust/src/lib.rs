@@ -1,3 +1,4 @@
+mod remote;
 use base64::{engine::general_purpose::STANDARD, Engine};
 use image::{imageops, ImageFormat, RgbaImage};
 use serde_json::{json, Value};
@@ -70,6 +71,12 @@ fn portrait(
     let id = base["id"]
         .as_str()
         .ok_or_else(|| invalid("Unknown minion"))?;
+    if let Some(file) = base["full"].as_str().filter(|_| base["art"].is_null()) {
+        return Ok((
+            remote::draw(pack, file, false, true)?,
+            json!({"label":base["name"],"cardAlt":base["name"],"cardWidth":base["cardWidth"],"cardHeight":base["cardHeight"]}),
+        ));
+    }
     let stats = spec.get("stats").unwrap_or(&base["stats"]);
     if stats.as_array().map(Vec::len) != Some(2) {
         return Err(invalid("Expected two stats"));
@@ -122,6 +129,10 @@ fn portrait(
             continue;
         }
         let gold = effects.contains("gold") && (k == id || matches!(k, "taunt" | "legendary"));
+        if let Some(file) = base["art"].as_str().filter(|_| k == id) {
+            imageops::overlay(&mut img, &remote::draw(pack, file, gold, false)?, 0, 0);
+            continue;
+        }
         let layer = load(pack, &format!("{}{}", k, if gold { "-gold" } else { "" }))?;
         imageops::overlay(&mut img, &layer, 0, 0);
     }
@@ -176,22 +187,29 @@ fn trim(row: &RgbaImage) -> RgbaImage {
 }
 pub fn render_board(root: impl AsRef<Path>, board: Value) -> io::Result<Value> {
     let mode = board["mode"].as_str().unwrap_or("battlegrounds");
-    let pack = board["cache"]
+    let cache = board["cache"]
         .as_str()
         .map(std::path::PathBuf::from)
-        .unwrap_or_else(|| root.as_ref().join("assets"))
-        .join("portable");
-    let data: Value = serde_json::from_slice(&fs::read(pack.join("manifest.json"))?)?;
+        .unwrap_or_else(|| root.as_ref().join("build/cache"));
+    let pack = if board["cache"].is_string() && cache.join("portable/manifest.json").is_file() {
+        cache.join("portable")
+    } else {
+        root.as_ref().join("assets/portable")
+    };
+    let mut data: Value = serde_json::from_slice(&fs::read(pack.join("manifest.json"))?)?;
     let title = data["titles"][mode]
         .as_str()
-        .ok_or_else(|| invalid("Unknown mode"))?;
-    let preset = &data["boards"][mode];
+        .ok_or_else(|| invalid("Unknown mode"))?
+        .to_owned();
     let cards = board
         .get("cards")
-        .unwrap_or(preset)
+        .unwrap_or(&data["boards"][mode])
         .as_array()
         .filter(|a| (1..=7).contains(&a.len()))
-        .ok_or_else(|| invalid("Expected 1–7 minions"))?;
+        .ok_or_else(|| invalid("Expected 1–7 minions"))?
+        .clone();
+    remote::lookup(&pack, &cache.join("remote"), &mut data, &cards)?;
+    let preset = &data["boards"][mode];
     let wp = board["wordpress"].as_bool().unwrap_or(false);
     let mut files = Vec::new();
     let mut entries = Vec::new();
@@ -206,7 +224,11 @@ pub fn render_board(root: impl AsRef<Path>, board: Value) -> io::Result<Value> {
             .unwrap_or(&data["catalog"][id]);
         let (img, mut entry) = portrait(&pack, &data, base, spec)?;
         imageops::overlay(&mut row, &img, i as i64 * 526, 0);
-        let full = fs::read(pack.join(format!("{id}-card.png")))?;
+        let full = if let Some(file) = base["full"].as_str() {
+            fs::read(file)?
+        } else {
+            fs::read(pack.join(format!("{id}-card.png")))?
+        };
         if wp {
             entry["id"] = json!(i.to_string());
             files.push((format!("assets/cards/{i}-portrait.png"), png(&img)?));
@@ -232,7 +254,7 @@ pub fn render_board(root: impl AsRef<Path>, board: Value) -> io::Result<Value> {
         files.push((
             format!("{slug}.php"),
             fs::read_to_string(pack.join("plugin.php"))?
-                .replace("Существа Полей сражений", title)
+                .replace("Существа Полей сражений", &title)
                 .into_bytes(),
         ));
         for name in ["board.js", "board.css"] {
@@ -257,7 +279,7 @@ pub fn render_board(root: impl AsRef<Path>, board: Value) -> io::Result<Value> {
     fs::write(
         &page,
         fs::read_to_string(pack.join("index.html"))?
-            .replace("__TITLE__", title)
+            .replace("__TITLE__", &title)
             .replace("__ASSETS__", &payload),
     )?;
     Ok(json!({"png":image,"html":page}))

@@ -48,6 +48,8 @@ def main():
         raise ValueError("Invalid card id")
     extract_client_assets(args.game_dir, cache / "client")
     prepare_assets(cards, cache, args.game_dir)
+    for name in ("remote.json", "mask.png", "frame.png", "mask-gold.png", "frame-gold.png"):
+        shutil.copyfile(ROOT / "assets/portable" / name, out / name)
     glyphs(cache, out)
     render_mesh_wind(cache).save(out / "wind.png")
     shutil.copyfile(cache / "client/reborn.png", out / "reborn.png")

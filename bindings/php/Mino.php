@@ -7,6 +7,7 @@ use Imagick;
 use InvalidArgumentException;
 use RuntimeException;
 use ZipArchive;
+require_once __DIR__ . '/Remote.php';
 
 function canvas(int $width, int $height): Imagick
 {
@@ -42,6 +43,14 @@ function portrait(string $pack, array $data, array $preset, array $spec): array
 {
     $id = $spec['id'];
     $card = $data['catalog'][$id] ?? throw new InvalidArgumentException("Unknown minion: $id");
+    if (isset($card['full']) && !isset($card['art'])) {
+        $full = new Imagick($card['full']);
+        $full->thumbnailImage(600, 700, true);
+        $image = canvas(600, 700);
+        $image->compositeImage($full, Imagick::COMPOSITE_OVER, intdiv(600-$full->getImageWidth(),2), intdiv(700-$full->getImageHeight(),2));
+        $entry = array_intersect_key($card, array_flip(['cardWidth','cardHeight','cardAlt']));
+        return [$image, $entry + ['label'=>$card['name']]];
+    }
     $base = $preset[$id] ?? $card;
     $stats = $spec['stats'] ?? $base['stats'];
     $attack = $spec['attack'] ?? $stats[0];
@@ -75,7 +84,8 @@ function portrait(string $pack, array $data, array $preset, array $spec): array
         if ($name !== $id && empty($flags[$name])) continue;
         $gold = !empty($flags['gold']) && in_array($name, ['taunt', $id, 'legendary'], true);
         $file = $name . ($gold ? '-gold' : '') . '.png';
-        $image->compositeImage(new Imagick("$pack/$file"), Imagick::COMPOSITE_OVER, 0, 0);
+        $layer = $name === $id && isset($card['art']) ? framed($pack, $card['art'], $gold) : new Imagick("$pack/$file");
+        $image->compositeImage($layer, Imagick::COMPOSITE_OVER, 0, 0);
     }
     foreach ([$attack, $health] as $i => $value) {
         $normal = $card['baseStats'][$i];
@@ -91,7 +101,8 @@ function portrait(string $pack, array $data, array $preset, array $spec): array
 
 function renderBoard(array $board): array
 {
-    $pack = ($board['cache'] ?? dirname(__DIR__, 2) . '/assets') . '/portable';
+    $cache = $board['cache'] ?? dirname(__DIR__, 2) . '/build/cache';
+    $pack = isset($board['cache']) && is_file("$cache/portable/manifest.json") ? "$cache/portable" : dirname(__DIR__, 2) . '/assets/portable';
     $data = json_decode(file_get_contents("$pack/manifest.json"), true, 512, JSON_THROW_ON_ERROR);
     $mode = $board['mode'] ?? 'battlegrounds';
     $title = $data['titles'][$mode] ?? throw new InvalidArgumentException('Unknown mode');
@@ -100,6 +111,7 @@ function renderBoard(array $board): array
     if (!is_array($cards) || !array_is_list($cards) || count($cards) < 1 || count($cards) > 7) {
         throw new InvalidArgumentException('Expected 1–7 minions');
     }
+    lookup($pack, "$cache/remote", $data, $cards);
     $out = $board['out'] ?? 'dist';
     if (!is_dir($out) && !mkdir($out, 0777, true)) throw new RuntimeException('Cannot create output directory');
     $out = realpath($out);
@@ -109,7 +121,7 @@ function renderBoard(array $board): array
     foreach ($cards as $i => $spec) {
         [$image, $entry] = portrait($pack, $data, $preset, $spec);
         $row->compositeImage($image, Imagick::COMPOSITE_OVER, $i * 526, 0);
-        $full = file_get_contents("$pack/{$spec['id']}-card.png");
+        $full = file_get_contents($data['catalog'][$spec['id']]['full'] ?? "$pack/{$spec['id']}-card.png");
         if ($wp) {
             $entry['id'] = (string)$i;
             $files["assets/cards/$i-portrait.png"] = $image->getImageBlob();

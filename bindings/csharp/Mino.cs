@@ -10,7 +10,7 @@ using SkiaSharp;
 
 public record BoardFiles(string? Png = null, string? Html = null, string? Zip = null);
 
-public static class Mino
+public static partial class Mino
 {
     static SKBitmap Canvas(int width, int height)
     {
@@ -75,6 +75,11 @@ public static class Mino
     static string DrawCard(SKCanvas canvas, string pack, JsonNode data, JsonNode card, JsonNode spec)
     {
         string id = card["id"]!.GetValue<string>();
+        if (card["full"] != null && card["art"] == null)
+        {
+            DrawRemote(canvas, pack, card["full"]!.ToString(), false, true);
+            return card["name"]!.ToString();
+        }
         var stats = spec["stats"] ?? card["stats"]!;
         if (stats.AsArray().Count != 2) throw new ArgumentException("Expected two stats");
         long a = (spec["attack"] ?? stats[0])!.GetValue<long>();
@@ -103,6 +108,11 @@ public static class Mino
         {
             if (name != id && !effects.Contains(name)) continue;
             bool gold = effects.Contains("gold") && (name == id || name is "taunt" or "legendary");
+            if (name == id && card["art"] != null)
+            {
+                DrawRemote(canvas, pack, card["art"]!.ToString(), gold, false);
+                continue;
+            }
             using var layer = Load(pack, name + (gold ? "-gold" : ""));
             canvas.DrawBitmap(layer, 0, 0);
         }
@@ -123,7 +133,9 @@ public static class Mino
         var request = JsonSerializer.SerializeToNode(board, options)!;
         string mode = request["mode"]?.GetValue<string>() ?? "battlegrounds";
         string output = Path.GetFullPath(request["out"]?.GetValue<string>() ?? "dist");
-        string pack = Path.Combine(request["cache"]?.GetValue<string>() ?? Path.Combine(root, "assets"), "portable");
+        string cache = request["cache"]?.GetValue<string>() ?? Path.Combine(root, "build", "cache");
+        string pack = request["cache"] != null && File.Exists(Path.Combine(cache, "portable", "manifest.json"))
+            ? Path.Combine(cache, "portable") : Path.Combine(root, "assets", "portable");
         bool wp = request["wordpress"]?.GetValue<bool>() ?? false;
         string PathOf(string name) => Path.Combine(pack, name);
         var data = JsonNode.Parse(await File.ReadAllTextAsync(PathOf("manifest.json")))!;
@@ -131,6 +143,7 @@ public static class Mino
         var preset = data["boards"]![mode]!.AsArray();
         var cards = request["cards"]?.AsArray() ?? preset;
         if (cards.Count is < 1 or > 7) throw new ArgumentException("Expected 1–7 minions");
+        await LookupAsync(pack, Path.Combine(cache, "remote"), data, cards);
         var entries = new List<Dictionary<string, object>>();
         var files = new Dictionary<string, byte[]>();
         using var row = Canvas(600 + 526 * (cards.Count - 1), 700);
@@ -146,7 +159,7 @@ public static class Mino
             var entry = new Dictionary<string, object> { ["label"] = DrawCard(canvas, pack, data, card, spec) };
             foreach (string key in new[] { "cardAlt", "cardWidth", "cardHeight" }) entry[key] = info[key]!;
             lineup.DrawBitmap(image, 526 * i, 0);
-            var full = await File.ReadAllBytesAsync(PathOf(id + "-card.png"));
+            var full = await File.ReadAllBytesAsync(info["full"]?.ToString() ?? PathOf(id + "-card.png"));
             if (wp)
             {
                 entry["id"] = i.ToString();

@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile, mkdtemp, rm } from "node:fs/promises";
@@ -25,7 +26,7 @@ test("reject invalid properties before downloading assets", async () => {
     { sheild: true }, { shield: 1 }, { effects: ["oops"] }, { death: true, poison: true }]) {
     assert.throws(() => minion(mummy, options));
   }
-  await assert.rejects(renderBoard({ cards: [{ id: "UNKNOWN" }] }), /Unknown minion/);
+  await assert.rejects(renderBoard({ cards: [{ id: "../invalid" }] }), /Invalid card ID/);
   await assert.rejects(renderBoard({ cards: [] }), /1–7/);
 });
 
@@ -58,4 +59,32 @@ test("built-in assets work offline without a writable cache", async (t) => {
   assert.match(await readFile(html, "utf8"), /атака 1024/);
   const { access } = await import("node:fs/promises");
   await assert.rejects(access(cache), { code: "ENOENT" });
+});
+
+test("remote cards use the catalog once, preserve overrides and work offline", async (t) => {
+  const cache = await mkdtemp(join(tmpdir(), "mino-cards-"));
+  t.after(() => rm(cache, { recursive: true, force: true }));
+  const full = await readFile("assets/portable/CORE_ULD_723-card.png");
+  const art = await sharp(full).resize(512, 512).webp().toBuffer();
+  const records = [
+    { id: "TEST_1", type: "MINION", name: "Тест", attack: 2, health: 3, mechanics: ["TAUNT"] },
+    { id: "TEST_2", type: "SPELL", name: "Заклинание" },
+  ];
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async (url) => {
+    calls.push(url);
+    return new Response(url.endsWith(".json") ? JSON.stringify(records) : url.endsWith(".png") ? full : art);
+  });
+  const board = { cache, out: cache, cards: [
+    { id: "TEST_1", attack: 12 }, { id: "TEST_1", gold: true }, { id: "TEST_2" },
+  ] };
+  const result = await renderBoard(board);
+  const html = await readFile(result.html, "utf8");
+  assert.match(html, /Тест, атака 12, здоровье 3/);
+  assert.match(html, /Тест, атака 2, здоровье 3/);
+  assert.match(html, /"label":"Заклинание"/);
+  assert.equal(calls.length, 4);
+  await renderBoard({ ...board, wordpress: true });
+  await assert.rejects(renderBoard({ cache, cards: [{ id: "FAKE" }] }), /Unknown card: FAKE/);
+  assert.equal(calls.length, 4);
 });

@@ -1,0 +1,10 @@
+{
+  "catalog": "https://api.hearthstonejson.com/v1/latest/ruRU/cards.json",
+  "images": "https://art.hearthstonejson.com/v1",
+  "keywords": {
+    "TAUNT": "taunt", "DIVINE_SHIELD": "shield", "REBORN": "reborn",
+    "STEALTH": "stealth", "WINDFURY": "wind", "MEGA_WINDFURY": "wind",
+    "ELUSIVE": "untargetable", "DEATHRATTLE": "death",
+    "POISONOUS": "poison", "TRIGGER_VISUAL": "trigger"
+  }
+}

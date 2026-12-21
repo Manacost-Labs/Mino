@@ -1,3 +1,4 @@
+import { json } from "node:stream/consumers";
 import { renderBoard } from "./mino.mjs";
 
 // Меняйте числа и свойства здесь. Можно передать бонус и урон из командной строки.
@@ -5,7 +6,7 @@ const bonus = Number(process.argv[2] ?? 6);
 const damage = Number(process.argv[3] ?? 2);
 const maxHealth = 3 + bonus;
 
-const files = await renderBoard({
+const files = await renderBoard(process.argv[2] === "--json" ? await json(process.stdin) : {
   mode: "standard",
   out: "dist/example",
   cards: [
@@ -15,4 +16,4 @@ const files = await renderBoard({
   ],
 });
 
-console.log(files.png, files.html);
+console.log(JSON.stringify(files));
