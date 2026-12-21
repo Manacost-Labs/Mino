@@ -166,7 +166,7 @@ export async function compose(cache, cards, sources) {
     sources.sprites.map(async (name) => [name, await loadImage(join(cache, "sprites", name + ".png"))]),
   ));
   if (cards.some((card) => card.effects.includes("reborn"))) {
-    sprites.reborn = await loadImage(join(import.meta.dirname, "reborn.png"));
+    sprites.reborn = await loadImage(join(client, "reborn.png"));
   }
   const apertures = Object.fromEntries(
     ["inplay_minion", "inplay_minion_premium"]

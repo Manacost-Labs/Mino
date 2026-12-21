@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { access, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
@@ -36,8 +36,17 @@ async function download(url, destination) {
   }
 }
 
+function cardPath(cache, card) {
+  const key = createHash("sha256").update(card.image).digest("hex").slice(0, 16);
+  return join(cache, "cards", `${card.id}-${key}.png`);
+}
+
 async function prepareAssets(cache, cards, sources) {
-  for (const name of ["Belwe.ttf", "wind1.png", "wind-curl.obj"]) {
+  const effects = new Set(cards.flatMap((card) => card.effects));
+  const required = ["Belwe.ttf"];
+  if (effects.has("wind")) required.push("wind1.png", "wind-curl.obj");
+  if (effects.has("reborn")) required.push("reborn.png");
+  for (const name of required) {
     if (!await exists(join(cache, "client", name))) {
       throw new Error(`Missing ${join(cache, "client", name)}. Run npm run assets:unity first or supply an existing client cache with --cache.`);
     }
@@ -48,7 +57,7 @@ async function prepareAssets(cache, cards, sources) {
     )),
     ...cards.flatMap((card) => [
       download(`${sources.artBase}/${card.id}.webp`, join(cache, "art", `${card.id}.webp`)),
-      download(card.image, join(cache, "cards", `${card.id}.png`)),
+      download(card.image, cardPath(cache, card)),
     ]),
   ]);
 }
@@ -58,7 +67,7 @@ function dataUrl(type, image) {
 }
 
 async function cardEntry(card, cache) {
-  const fullCard = await readFile(join(cache, "cards", `${card.id}.png`));
+  const fullCard = await readFile(cardPath(cache, card));
   const { width, height } = await sharp(fullCard).metadata();
   const [attack, health] = card.stats;
   const [baseAttack, baseHealth] = card.baseStats;

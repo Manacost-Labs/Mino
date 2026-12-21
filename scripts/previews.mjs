@@ -1,0 +1,13 @@
+import { readFile } from "node:fs/promises";
+import sharp from "sharp";
+import { compose, composeLineup } from "./compose.mjs";
+
+for (const name of ["battlegrounds-seven", "standard", "wild"]) {
+  await sharp(`dist/${name}-minions.png`).resize(1400).webp({ quality: 93 }).toFile(`docs/${name}.webp`);
+}
+const sources = JSON.parse(await readFile("sources.json", "utf8"));
+const cards = JSON.parse(await readFile("boards/standard.json", "utf8"));
+const mummy = cards.find((card) => card.id === "CORE_ULD_723");
+const examples = [[], ["reborn"], ["reborn", "shield"]].map((effects) => ({ ...mummy, effects }));
+const lineup = composeLineup(await compose("build/cache", examples, sources));
+await sharp(lineup.toBuffer("image/png")).resize(960).webp({ quality: 94 }).toFile("docs/reborn.webp");

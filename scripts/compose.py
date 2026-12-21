@@ -1,7 +1,6 @@
 """Composite the original assets and project the in-game Windfury mesh."""
 
 import math
-from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageOps
@@ -117,7 +116,7 @@ def assemble(cache, card, wind, font):
         if key == "wind":
             layer.alpha_composite(wind)
         elif key == "reborn":
-            with Image.open(Path(__file__).with_name("reborn.png")) as overlay:
+            with Image.open(cache / "client" / "reborn.png") as overlay:
                 layer.alpha_composite(overlay)
         else:
             if key == "legendary" and "gold" in flags:

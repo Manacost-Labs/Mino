@@ -6,7 +6,7 @@
     "effects": ["shield", "trigger"],
     "baseStats": [3, 2],
     "text": "Божественный щит. Когда вы призываете механизм во время боя, получает +2 к атаке и божественный щит.",
-    "image": "https://d15f34w2p8l1cc.cloudfront.net/hearthstone/398443ab53956cd86a0b6fa94cf36218498f3dbbab1488ab607424a29f8fb9d6.png"
+    "image": "https://art.hearthstonejson.com/v1/bgs/latest/ruRU/512x/BGS_071.png"
   },
   {
     "id": "BGS_119",
@@ -15,16 +15,17 @@
     "effects": ["shield", "wind"],
     "baseStats": [2, 1],
     "text": "Божественный щит. Неистовство ветра.",
-    "image": "https://d15f34w2p8l1cc.cloudfront.net/hearthstone/bcc040be74dbe08c06e4e719586305f85a9362a1b43af2e4742b9f634c6c53a7.png"
+    "image": "https://art.hearthstonejson.com/v1/bgs/latest/ruRU/512x/BGS_119.png"
   },
   {
     "id": "BGS_126",
+    "catalogId": "TB_BaconUps_166",
     "name": "Буйный элементаль огня, золотой",
     "stats": [1383, 1120],
     "effects": ["gold", "trigger"],
     "baseStats": [12, 6],
     "text": "Убивая цель при атаке, наносит избыточный урон обоим соседним существам.",
-    "image": "https://hearthstone.wiki.gg/images/TB_BaconUps_166_Battlegrounds.png"
+    "image": "https://art.hearthstonejson.com/v1/bgs/latest/ruRU/512x/TB_BaconUps_166_triple.png"
   },
   {
     "id": "BG19_010",
@@ -33,16 +34,16 @@
     "effects": ["death"],
     "baseStats": [3, 2],
     "text": "Предсмертный хрип призывает черепаху 2/3 с провокацией.",
-    "image": "https://d15f34w2p8l1cc.cloudfront.net/hearthstone/ed53b1c4dddb67e37cd8a11a6fd84eb7d2ecd21152f06946c5516a44224cd343.png"
+    "image": "https://art.hearthstonejson.com/v1/bgs/latest/ruRU/512x/BG19_010.png"
   },
   {
     "id": "BGS_018",
     "name": "Голдринн, Великий волк",
     "stats": [326, 354],
     "effects": ["legendary", "death"],
-    "baseStats": [5, 5],
-    "text": "Предсмертный хрип даёт вашим зверям +5/+5 до конца матча, где бы они ни находились.",
-    "image": "https://d15f34w2p8l1cc.cloudfront.net/hearthstone/0d7f933a5269481497ab14bf60bd61d875f7c352b1b237ab0bb69f228fc85b89.png"
+    "baseStats": [6, 6],
+    "text": "Предсмертный хрип даёт вашим зверям +6/+6 до конца матча, где бы они ни находились.",
+    "image": "https://art.hearthstonejson.com/v1/bgs/latest/ruRU/512x/BGS_018.png"
   },
   {
     "id": "BGS_034",
@@ -51,7 +52,7 @@
     "effects": ["shield", "reborn"],
     "baseStats": [2, 1],
     "text": "Божественный щит. Перерождение.",
-    "image": "https://bnetcmsus-a.akamaihd.net/cms/page_media/I2KFTJV517I51582725484411.png"
+    "image": "https://art.hearthstonejson.com/v1/bgs/latest/ruRU/512x/BGS_034.png"
   },
   {
     "id": "BG25_354",
@@ -60,6 +61,6 @@
     "effects": ["legendary"],
     "baseStats": [1, 7],
     "text": "Ваши предсмертные хрипы срабатывают ещё раз.",
-    "image": "https://d15f34w2p8l1cc.cloudfront.net/hearthstone/ce9205d17487fa38bec0c42327518b95da2bb0e1b28cb5da63d837549cac27b8.png"
+    "image": "https://art.hearthstonejson.com/v1/bgs/latest/ruRU/512x/BG25_354.png"
   }
 ]

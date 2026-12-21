@@ -1,5 +1,6 @@
 """Read local Unity assets and cache the published image files."""
 
+import hashlib
 import json
 import os
 import re
@@ -8,6 +9,8 @@ from urllib.request import Request, urlopen
 
 from PIL import Image
 import UnityPy
+
+from .reborn import MATERIAL_BUNDLE, TEXTURES, bake_reborn
 
 SOURCES = json.loads((Path(__file__).resolve().parents[1] / "sources.json").read_text(encoding="utf-8"))
 
@@ -76,11 +79,24 @@ def find_bundle_object(bundles, preferred, pattern, kind, name):
     raise FileNotFoundError(f"Unity asset {name} ({kind}) was not found in {bundles}")
 
 
-def extract_client_assets(game_dir, cache):
+def extract_reborn(bundles, cache):
+    for name, preferred in TEXTURES.items():
+        texture = find_bundle_object(bundles, preferred, "*-texture-*.unity3d", "Texture2D", name)
+        texture.image.save(cache / (name + ".png"))
+    materials = [
+        find_bundle_object(bundles, MATERIAL_BUNDLE, "*-material-*.unity3d", "Material", name)
+        for name in ("FX_Reborn_EdgeGlow", "FX_Fresnel_Reborn_Interior", "FX_Reborn_EdgeGlow_Underlay")
+    ]
+    bake_reborn(cache, *materials)
+
+
+def extract_client_assets(game_dir, cache, *, wind=True, reborn=True):
     font = cache / "Belwe.ttf"
     wind_texture = cache / "wind1.png"
     wind_mesh = cache / "wind-curl.obj"
-    if all(asset.is_file() for asset in (font, wind_texture, wind_mesh)):
+    need_reborn = reborn and not (cache / "reborn.png").is_file()
+    need_wind = wind and not (wind_texture.is_file() and wind_mesh.is_file())
+    if font.is_file() and not need_wind and not need_reborn:
         return
 
     resources, bundles = find_client(game_dir)
@@ -88,13 +104,15 @@ def extract_client_assets(game_dir, cache):
     cache.mkdir(parents=True, exist_ok=True)
     if not font.is_file():
         font.write_bytes(load_font(resources))
-    if not wind_texture.is_file():
+    if need_reborn:
+        extract_reborn(bundles, cache)
+    if wind and not wind_texture.is_file():
         texture = find_bundle_object(
             bundles, "essential_base_global-texture-1.unity3d",
             "*-texture-*.unity3d", "Texture2D", "wind1",
         )
         texture.image.save(wind_texture)
-    if not wind_mesh.is_file():
+    if wind and not wind_mesh.is_file():
         mesh = find_bundle_object(
             bundles, "initial_base_global-1483ae2c-mesh-0.unity3d",
             "*-mesh-*.unity3d", "Mesh", "WindCurl3_mesh",
@@ -102,11 +120,17 @@ def extract_client_assets(game_dir, cache):
         wind_mesh.write_text(mesh.export("obj"), encoding="utf-8")
 
 
+def card_path(cache, card):
+    key = hashlib.sha256(card["image"].encode()).hexdigest()[:16]
+    return cache / "cards" / f"{card['id']}-{key}.png"
+
+
 def prepare_assets(cards, cache, game_dir):
-    extract_client_assets(game_dir, cache / "client")
+    effects = {effect for card in cards for effect in card["effects"]}
+    extract_client_assets(game_dir, cache / "client", wind="wind" in effects, reborn="reborn" in effects)
     for name in SOURCES["sprites"]:
         download(f"{SOURCES['spriteBase']}/{name}.png", cache / "sprites" / f"{name}.png")
     for card in cards:
         card_id = card["id"]
         download(f"{SOURCES['artBase']}/{card_id}.webp", cache / "art" / f"{card_id}.webp")
-        download(card["image"], cache / "cards" / f"{card_id}.png")
+        download(card["image"], card_path(cache, card))

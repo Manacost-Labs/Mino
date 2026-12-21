@@ -9,7 +9,7 @@ import re
 from pathlib import Path
 
 from PIL import Image
-from scripts.assets import SOURCES, extract_client_assets, prepare_assets
+from scripts.assets import SOURCES, card_path, extract_client_assets, prepare_assets
 from scripts.compose import compose, lineup
 
 ROOT = Path(__file__).resolve().parent
@@ -20,8 +20,8 @@ def image_url(data, mime_type):
 
 
 def browser_entry(card, portrait, cache):
-    card_path = cache / "cards" / f"{card['id']}.png"
-    with Image.open(card_path) as card_image:
+    full_card = card_path(cache, card)
+    with Image.open(full_card) as card_image:
         width, height = card_image.size
 
     board_image = io.BytesIO()
@@ -34,7 +34,7 @@ def browser_entry(card, portrait, cache):
         "label": f"{name}, атака {attack}, здоровье {health}",
         "cardAlt": f"{name}. Базовые характеристики {base_attack} / {base_health}. {card['text']}",
         "portrait": image_url(board_image.getvalue(), "image/webp"),
-        "card": image_url(card_path.read_bytes(), "image/png"),
+        "card": image_url(full_card.read_bytes(), "image/png"),
         "cardWidth": width,
         "cardHeight": height,
     }
@@ -48,7 +48,7 @@ def main():
     parser.add_argument("--game-dir", type=Path, default=Path("/Applications/Hearthstone"))
     parser.add_argument("--cache", type=Path, default=ROOT / "build/cache")
     parser.add_argument("--out", type=Path, default=ROOT / "dist")
-    parser.add_argument("--client-assets-only", action="store_true", help="Extract the three local Unity assets for Node.js")
+    parser.add_argument("--client-assets-only", action="store_true", help="Extract client assets and bake Reborn for both renderers")
     args = parser.parse_args()
 
     if args.client_assets_only:
