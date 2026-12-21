@@ -2,9 +2,9 @@ import { readFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 
 const { values, positionals: ids } = parseArgs({
-  allowPositionals: true, options: { catalog: { type: "string" } },
+  allowPositionals: true, options: { catalog: { type: "string" }, pack: { type: "string" } },
 });
-if (!ids.length || ids.length > 7) throw new Error("Usage: node scripts/cards.mjs [--catalog FILE] ID [ID …] (1–7 minions)");
+if (!ids.length || ids.length > 7) throw new Error("Usage: node scripts/cards.mjs [--catalog FILE] [--pack DIRECTORY] ID [ID …] (1–7 minions)");
 
 async function catalog() {
   if (values.catalog) return JSON.parse(await readFile(values.catalog, "utf8"));
@@ -39,4 +39,8 @@ const cards = ids.map((id) => {
     image: `https://art.hearthstonejson.com/v1/render/latest/ruRU/512x/${id}.png`,
   };
 });
+if (values.pack) {
+  const { extendPack } = await import("./import.mjs");
+  await extendPack(values.pack, cards);
+}
 console.log(JSON.stringify(cards, null, 2));

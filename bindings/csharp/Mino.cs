@@ -123,7 +123,7 @@ public static class Mino
         var request = JsonSerializer.SerializeToNode(board, options)!;
         string mode = request["mode"]?.GetValue<string>() ?? "battlegrounds";
         string output = Path.GetFullPath(request["out"]?.GetValue<string>() ?? "dist");
-        string pack = Path.Combine(request["cache"]?.GetValue<string>() ?? Path.Combine(root, "build", "cache"), "portable");
+        string pack = Path.Combine(request["cache"]?.GetValue<string>() ?? Path.Combine(root, "assets"), "portable");
         bool wp = request["wordpress"]?.GetValue<bool>() ?? false;
         string PathOf(string name) => Path.Combine(pack, name);
         var data = JsonNode.Parse(await File.ReadAllTextAsync(PathOf("manifest.json")))!;

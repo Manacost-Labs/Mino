@@ -70,7 +70,7 @@ def portrait(pack, data, preset, spec):
 
 
 def render_board(cards=None, *, mode="battlegrounds", out="dist", cache=None, wordpress=False):
-    pack = (Path(cache) if cache else Path(__file__).resolve().parents[2] / "build/cache") / "portable"
+    pack = (Path(cache) if cache else Path(__file__).resolve().parents[2] / "assets") / "portable"
     data = json.loads((pack / "manifest.json").read_text(encoding="utf-8"))
     title = data["titles"][mode]
     preset = {c["id"]: c for c in data["boards"][mode]}

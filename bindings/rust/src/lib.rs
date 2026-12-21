@@ -179,7 +179,7 @@ pub fn render_board(root: impl AsRef<Path>, board: Value) -> io::Result<Value> {
     let pack = board["cache"]
         .as_str()
         .map(std::path::PathBuf::from)
-        .unwrap_or_else(|| root.as_ref().join("build/cache"))
+        .unwrap_or_else(|| root.as_ref().join("assets"))
         .join("portable");
     let data: Value = serde_json::from_slice(&fs::read(pack.join("manifest.json"))?)?;
     let title = data["titles"][mode]

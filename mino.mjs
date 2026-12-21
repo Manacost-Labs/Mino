@@ -1,73 +1,20 @@
-import { createHash, randomUUID } from "node:crypto";
-import { access, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
-import { basename, dirname, join, resolve } from "node:path";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { bundled, composePortable } from "./scripts/portable.mjs";
+import { extendPack } from "./scripts/import.mjs";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { join, resolve } from "node:path";
 import sharp from "sharp";
-import { compose, composeLineup } from "./scripts/compose.mjs";
+import { composeLineup } from "./scripts/compose.mjs";
 import { packageWordPress } from "./scripts/wordpress.mjs";
 
 const ROOT = import.meta.dirname;
-
-async function exists(path) {
-  try {
-    await access(path);
-    return true;
-  } catch (error) {
-    if (error.code === "ENOENT") return false;
-    throw error;
-  }
-}
-
-async function download(url, destination) {
-  if (await exists(destination)) return;
-  await mkdir(dirname(destination), { recursive: true });
-  const temporary = join(dirname(destination), `.${basename(destination)}.${randomUUID()}.part`);
-  try {
-    const response = await fetch(url, { signal: AbortSignal.timeout(30_000) });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const data = Buffer.from(await response.arrayBuffer());
-    await sharp(data).metadata();
-    await writeFile(temporary, data);
-    await rename(temporary, destination);
-  } catch (error) {
-    throw new Error(`Unable to download ${url}: ${error.message}`, { cause: error });
-  } finally {
-    await rm(temporary, { force: true });
-  }
-}
-
-function cardPath(cache, card) {
-  const key = createHash("sha256").update(card.image).digest("hex").slice(0, 16);
-  return join(cache, "cards", `${card.id}-${key}.png`);
-}
-
-async function prepareAssets(cache, cards, sources) {
-  const effects = new Set(cards.flatMap((card) => card.effects));
-  const required = ["Belwe.ttf"];
-  if (effects.has("wind")) required.push("wind1.png", "wind-curl.obj");
-  if (effects.has("reborn")) required.push("reborn.png");
-  for (const name of required) {
-    if (!await exists(join(cache, "client", name))) {
-      throw new Error(`Missing ${join(cache, "client", name)}. Run npm run assets:unity first or supply an existing client cache with --cache.`);
-    }
-  }
-  await Promise.all([
-    ...sources.sprites.map((name) => download(
-      `${sources.spriteBase}/${name}.png`, join(cache, "sprites", `${name}.png`),
-    )),
-    ...cards.flatMap((card) => [
-      download(`${sources.artBase}/${card.id}.webp`, join(cache, "art", `${card.id}.webp`)),
-      download(card.image, cardPath(cache, card)),
-    ]),
-  ]);
-}
 
 function dataUrl(type, image) {
   return `data:image/${type};base64,${image.toString("base64")}`;
 }
 
-async function cardEntry(card, cache) {
-  const fullCard = await readFile(cardPath(cache, card));
+async function cardEntry(card, pack) {
+  const fullCard = await readFile(join(pack, card.id + "-card.png"));
   const { width, height } = await sharp(fullCard).metadata();
   const [attack, health] = card.stats;
   const [baseAttack, baseHealth] = card.baseStats;
@@ -117,7 +64,7 @@ export function minion(base, options = {}) {
   return { ...base, baseStats: [...base.baseStats], stats: [attack, health], maxHealth, effects: [...active] };
 }
 
-function resolveCard(input, preset) {
+function resolveCard(input, preset, catalog) {
   if (!input || typeof input.id !== "string" || !/^[a-zA-Z0-9_]+$/.test(input.id)) {
     throw new Error("Expected a minion with a valid id");
   }
@@ -129,7 +76,7 @@ function resolveCard(input, preset) {
     return minion(input);
   }
   const { id, ...options } = input;
-  const base = preset.find((card) => card.id === id);
+  const base = preset.find((card) => card.id === id) ?? (Object.hasOwn(catalog, id) ? catalog[id] : undefined);
   if (!base) throw new Error(`Unknown minion ${id} in this mode. Supply a full card or change mode.`);
   return minion(base, options);
 }
@@ -143,17 +90,24 @@ export async function renderBoard({
   const preset = config(mode === "battlegrounds" ? "cards.json" : `boards/${mode}.json`);
   if (inputs === undefined) inputs = preset;
   if (!Array.isArray(inputs) || !inputs.length || inputs.length > 7) throw new Error("Expected 1–7 minions");
-  const cards = inputs.map((input) => resolveCard(input, preset));
   const cache = resolve(cacheDir);
+  const local = join(cache, "portable");
+  let pack = existsSync(join(local, "manifest.json")) ? local : bundled;
+  let manifest = JSON.parse(await readFile(join(pack, "manifest.json"), "utf8"));
+  const cards = inputs.map((input) => resolveCard(input, preset, manifest.catalog));
+  const missing = cards.filter(card => manifest.catalog[card.id]?.image !== card.image);
+  if (missing.length) {
+    manifest = await extendPack(cache, missing);
+    pack = local;
+  }
   const output = resolve(out);
   const [template, css, js] = await Promise.all([
     readFile(join(ROOT, "web", "index.html"), "utf8"),
     readFile(join(ROOT, "web", "board.css"), "utf8"),
     readFile(join(ROOT, "web", "board.js"), "utf8"),
   ]);
-  await prepareAssets(cache, cards, sources);
-  const portraits = await compose(cache, cards, sources);
-  const entries = await Promise.all(cards.map((card) => cardEntry(card, cache)));
+  const portraits = await composePortable(pack, cards, manifest);
+  const entries = await Promise.all(cards.map((card) => cardEntry(card, pack)));
   if (wordpress) {
     const zip = await packageWordPress(ROOT, output, entries, portraits, css, js, modes[mode]);
     return { zip };

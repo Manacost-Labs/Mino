@@ -214,7 +214,7 @@ func RenderBoard(root string, b Board) (Files, error) {
 		b.Mode = "battlegrounds"
 	}
 	if b.Cache == "" {
-		b.Cache = filepath.Join(root, "build", "cache")
+		b.Cache = filepath.Join(root, "assets")
 	}
 	if b.Out == "" {
 		b.Out = "dist"

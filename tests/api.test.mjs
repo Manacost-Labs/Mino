@@ -45,3 +45,17 @@ test("render the same ID twice and rerender after damage", async (t) => {
   assert.match(page, /Мурмия, атака 1, здоровье 1/);
   assert.match(page, /Базовые характеристики 1 \/ 1/);
 });
+
+test("built-in assets work offline without a writable cache", async (t) => {
+  const out = await mkdtemp(join(tmpdir(), "mino-offline-"));
+  t.after(() => rm(out, { recursive: true, force: true }));
+  t.mock.method(globalThis, "fetch", () => assert.fail("Unexpected asset download"));
+  const cache = join(out, "unused-cache");
+  const { html } = await renderBoard({ out, cache, mode: "standard", cards: [
+    { id: "CORE_ULD_723", shield: true },
+    { id: "EX1_021", wind: true, attack: 1024, gold: true },
+  ] });
+  assert.match(await readFile(html, "utf8"), /атака 1024/);
+  const { access } = await import("node:fs/promises");
+  await assert.rejects(access(cache), { code: "ENOENT" });
+});

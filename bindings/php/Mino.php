@@ -91,7 +91,7 @@ function portrait(string $pack, array $data, array $preset, array $spec): array
 
 function renderBoard(array $board): array
 {
-    $pack = ($board['cache'] ?? dirname(__DIR__, 2) . '/build/cache') . '/portable';
+    $pack = ($board['cache'] ?? dirname(__DIR__, 2) . '/assets') . '/portable';
     $data = json_decode(file_get_contents("$pack/manifest.json"), true, 512, JSON_THROW_ON_ERROR);
     $mode = $board['mode'] ?? 'battlegrounds';
     $title = $data['titles'][$mode] ?? throw new InvalidArgumentException('Unknown mode');

@@ -9,8 +9,7 @@ import re
 from pathlib import Path
 
 from PIL import Image
-from scripts.assets import SOURCES, card_path, extract_client_assets, prepare_assets
-from scripts.compose import compose, lineup
+from bindings.python.mino import render_board
 
 ROOT = Path(__file__).resolve().parent
 
@@ -20,6 +19,7 @@ def image_url(data, mime_type):
 
 
 def browser_entry(card, portrait, cache):
+    from scripts.assets import card_path
     full_card = card_path(cache, card)
     with Image.open(full_card) as card_image:
         width, height = card_image.size
@@ -49,7 +49,18 @@ def main():
     parser.add_argument("--cache", type=Path, default=ROOT / "build/cache")
     parser.add_argument("--out", type=Path, default=ROOT / "dist")
     parser.add_argument("--client-assets-only", action="store_true", help="Extract client assets and bake Reborn for both renderers")
+    parser.add_argument("--from-client", action="store_true", help="Use original client files instead of bundled assets")
     args = parser.parse_args()
+
+    if not args.client_assets_only and not args.from_client:
+        cards = json.loads(args.cards.read_text(encoding="utf-8")) if args.cards else None
+        cache = args.cache if (args.cache / "portable/manifest.json").is_file() else None
+        result = render_board(cards, mode=args.mode, out=args.out, cache=cache)
+        print(result["png"], result["html"], sep="\n")
+        return
+
+    from scripts.assets import SOURCES, extract_client_assets, prepare_assets
+    from scripts.compose import compose, lineup
 
     if args.client_assets_only:
         extract_client_assets(args.game_dir, args.cache / "client")

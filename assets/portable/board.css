@@ -1,0 +1,80 @@
+.manacost-board {
+  background: transparent;
+  container-type: inline-size;
+}
+.manacost-board .manacost-board-lineup {
+  --manacost-board-columns: 7;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: 100%;
+}
+.manacost-board .manacost-board-minion {
+  box-sizing: border-box;
+  flex: 0 0 calc(100% / var(--manacost-board-columns));
+  display: block;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 35%;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.manacost-board .manacost-board-minion:focus-visible {
+  z-index: 1;
+  outline: 2px solid #45a5e5;
+  outline-offset: -3px;
+}
+.manacost-board .manacost-board-minion img {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: auto;
+  margin: 0;
+  border: 0;
+  pointer-events: none;
+  transition: transform 170ms cubic-bezier(.2, .75, .24, 1);
+}
+.manacost-board .manacost-board-minion[aria-expanded="true"] { z-index: 2; }
+.manacost-board .manacost-board-minion[aria-expanded="true"] img { transform: translateY(-4px) scale(1.035); }
+.manacost-board-previews {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  pointer-events: none;
+}
+.manacost-board-previews .manacost-board-card-preview {
+  position: absolute;
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  will-change: transform, opacity;
+}
+.manacost-board-previews .manacost-board-card-preview img {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: auto;
+  margin: 0;
+  border: 0;
+}
+@container (max-width: 530px) {
+  .manacost-board .manacost-board-lineup { --manacost-board-columns: 4; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .manacost-board .manacost-board-minion img { transition: none; }
+  .manacost-board .manacost-board-minion[aria-expanded="true"] img { transform: none; }
+}
+.manacost-board .manacost-board-fallback {
+  display: block;
+  width: 100%;
+  height: auto;
+}

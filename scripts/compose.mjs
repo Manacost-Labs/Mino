@@ -108,6 +108,14 @@ function clippedPortrait(art, aperture) {
   return layer;
 }
 
+// Import additional portraits without loading Unity textures or the client font.
+export async function framedPortrait(artPath, framePath) {
+  const [art, frame] = await Promise.all([loadImage(artPath), loadImage(framePath)]);
+  const portrait = clippedPortrait(art, frameAperture(frame));
+  portrait.getContext("2d").drawImage(frame, 0, 0, WIDTH, HEIGHT);
+  return portrait.toBuffer("image/png");
+}
+
 function formatStat(value) {
   if (value < 1000) return String(value);
   return (value / 1000).toFixed(1).replace(/\.0$/, "").replace(".", ",") + "k";

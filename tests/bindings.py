@@ -54,7 +54,7 @@ def check(work):
         {"id": "RLK_223", "attack": 15, "health": 11, "maxHealth": 15, "gold": True},
         {"id": "CORE_ULD_723", "attack": 0, "health": 1, "reborn": False},
     ]
-    manifest = json.loads((ROOT / "build/cache/portable/manifest.json").read_text(encoding="utf-8"))
+    manifest = json.loads((ROOT / "assets/portable/manifest.json").read_text(encoding="utf-8"))
     requests = [{"mode": mode} for mode in manifest["titles"]]
     requests.extend([dict(mode="standard", cards=custom), dict(mode="standard", cards=custom, wordpress=True)])
     for index, request in enumerate(requests):
