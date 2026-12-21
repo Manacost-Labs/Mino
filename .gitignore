@@ -3,3 +3,7 @@
 /.venv/
 __pycache__/
 /node_modules/
+
+/bindings/csharp/bin/
+/bindings/csharp/obj/
+/bindings/rust/target/

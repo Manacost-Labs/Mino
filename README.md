@@ -4,7 +4,7 @@
 
 **Инструмент для создания иллюстраций игрового поля Hearthstone**
 
-[Быстрый старт](#start) · [JavaScript](#javascript) · [Свой состав](#lineup) · [Эффекты](#effects) · [WordPress](#wordpress) · [Проверка](#checks)
+[Быстрый старт](#start) · [Примеры на 6 языках](#languages) · [JavaScript](#javascript) · [Свой состав](#lineup) · [Эффекты](#effects) · [WordPress](#wordpress) · [Проверка](#checks)
 
 ![Семь существ на поле в режиме «Поля сражений»](docs/battlegrounds-seven.webp)
 
@@ -34,6 +34,26 @@ npm run build:all
 Откройте **`dist/index.html`** в браузере. В галерее пять примеров. Рядом с ней лежат отдельные HTML и PNG для каждого ряда. Сервер не требуется.
 
 > **Обновление с предыдущей версии.** Повторите `npm run assets:unity`, чтобы извлечь текстуры перерождения. На первой сборке также понадобится интернет для загрузки изображений. После заполнения кэша готовые составы собираются офлайн.
+
+<a id="languages"></a>
+## Примеры на шести языках
+
+Напишите расчёт на удобном языке. За изображение отвечает один движок Node.js. Адаптеры передают ему данные через стандартный ввод и возвращают пути к файлам. Сервер не нужен. После [первой сборки](#start) достаточно Node.js и среды выбранного языка.
+
+Все команды запускаются из корня Mino. Первое число задаёт бонус, второе — урон. Уберите оба аргумента, чтобы получить пример с картинки ниже.
+
+| Язык | Где менять карты | Запуск с бонусом 12 и уроном 4 |
+| --- | --- | --- |
+| JavaScript | [example.mjs](example.mjs) | `npm run example -- 12 4` |
+| PHP | [example.php](bindings/php/example.php) | `php bindings/php/example.php 12 4` |
+| Python | [example.py](bindings/python/example.py) | `python3 bindings/python/example.py 12 4` |
+| C# | [Program.cs](bindings/csharp/Program.cs) | `dotnet run --project bindings/csharp -- 12 4` |
+| Rust | [board.rs](bindings/rust/examples/board.rs) | `cargo run --manifest-path bindings/rust/Cargo.toml --example board -- 12 4` |
+| Go | [main.go](bindings/go/cmd/example/main.go) | `go -C bindings/go run ./cmd/example 12 4` |
+
+В `dist/` появится каталог `example`, `php`, `python`, `csharp`, `rust` или `go`. В каждом лежат `standard-minions.png` и `standard-hover.html`. Тассариан после усиления и урона будет иметь 15 атаки и 11 здоровья из 15.
+
+[Как подключить адаптеры к своему коду](bindings/README.md) · [Все эффекты](#effects)
 
 <a id="javascript"></a>
 ## Управление картами из JavaScript
@@ -189,6 +209,8 @@ npm run build:wordpress -- --mode wild --cards my-board.json
 
 <a id="checks"></a>
 ## Проверка и разработка
+
+Для проверки всех шести языков запустите `npm run test:bindings` после установки всех сред и сборки галереи. Тест перезапишет результаты примеров, сравнит PNG и HTML с JavaScript побайтно и проверит передачу ошибок.
 
 ```sh
 npm run build:all
