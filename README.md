@@ -4,7 +4,7 @@
 
 **Инструмент для создания иллюстраций игрового поля Hearthstone**
 
-[Быстрый старт](#start) · [Свой состав](#lineup) · [Эффекты](#effects) · [WordPress](#wordpress) · [Проверка](#checks)
+[Быстрый старт](#start) · [JavaScript](#javascript) · [Свой состав](#lineup) · [Эффекты](#effects) · [WordPress](#wordpress) · [Проверка](#checks)
 
 ![Семь существ на поле в режиме «Поля сражений»](docs/battlegrounds-seven.webp)
 
@@ -34,6 +34,60 @@ npm run build:all
 Откройте **`dist/index.html`** в браузере. В галерее пять примеров. Рядом с ней лежат отдельные HTML и PNG для каждого ряда. Сервер не требуется.
 
 > **Обновление с предыдущей версии.** Повторите `npm run assets:unity`, чтобы извлечь текстуры перерождения. На первой сборке также понадобится интернет для загрузки изображений. После заполнения кэша готовые составы собираются офлайн.
+
+<a id="javascript"></a>
+## Управление картами из JavaScript
+
+Откройте [example.mjs](example.mjs) и измените числа или свойства. Команда `npm run example` сохранит PNG и интерактивный HTML в `dist/example/`. Для другого результата можно передать два числа прямо при запуске. Например, `npm run example -- 12 4` прибавит 12 к характеристикам и нанесёт Тассариану 4 урона.
+
+<div align="center">
+<img src="docs/example.webp" width="600" alt="Мурмия 7/7 со щитом, золотой Тассариан 9/7 после урона и Мурмия 7/1 без перерождения">
+</div>
+
+```js
+import { renderBoard } from "./mino.mjs";
+
+const bonus = 6;
+const maxHealth = 3 + bonus;
+const damage = 2;
+
+await renderBoard({
+  mode: "standard",
+  out: "dist/example",
+  cards: [
+    { id: "CORE_ULD_723", attack: 1 + bonus, health: 1 + bonus, shield: true },
+    { id: "RLK_223", attack: 3 + bonus, health: maxHealth - damage, maxHealth, gold: true },
+    { id: "CORE_ULD_723", attack: 1 + bonus, health: 1, reborn: false },
+  ],
+});
+```
+
+| Свойство | Что меняет |
+| --- | --- |
+| `attack`, `health` | Числа на поле. Можно передать целое число от нуля, переменную или результат вычисления. |
+| `maxHealth` | Максимум здоровья после усилений. Если текущее здоровье ниже, цифра станет красной. |
+| `shield: true`, `reborn: false` | Включают щит и снимают перерождение. Так работает любое имя из [списка эффектов](#effects). |
+| `effects: ["wind", "taunt"]` | Заменяет весь набор эффектов. Пустой массив снимает все слои. Именованные переключатели применяются последними. |
+
+По короткому `id` Mino ищет существо в составе выбранного режима из таблицы ниже. Пропущенные свойства берутся из этого примера, включая усиления. Повторы независимы. Всплывающая карта сохраняет базовые значения. Повторный вызов `renderBoard` обновляет файлы и возвращает пути `{ png, html }`. С параметром `wordpress: true` функция возвращает `{ zip }`.
+
+<details>
+<summary><strong>Как взять карту из своего JSON и показать её до и после урона</strong></summary>
+
+Функция `minion` создаёт новую копию карты. В примере используется готовый файл из репозитория. Его можно заменить на [свой состав](#lineup).
+
+```js
+import { readFile } from "node:fs/promises";
+import { minion, renderBoard } from "./mino.mjs";
+
+const [card] = JSON.parse(await readFile("boards/standard.json", "utf8"));
+const before = minion(card, { attack: 5, health: 8, maxHealth: 8, shield: true });
+const after = minion(before, { health: 3, shield: false });
+
+await renderBoard({ mode: "standard", cards: [before, after], out: "dist/damage" });
+```
+
+</details>
 
 ### Выбор режима
 
@@ -139,11 +193,12 @@ npm run build:wordpress -- --mode wild --cards my-board.json
 ```sh
 npm run build:all
 npm run build:wordpress
+npm test
 node scripts/check.mjs
 node tests/effects.mjs
 ```
 
-Первая проверка читает галерею и ZIP, сверяет порядок, размеры, прозрачность, цвета цифр и файлы плагина. Вторая сравнивает 19 вариантов наложения слоёв. Обновить иллюстрации для README можно командой `node scripts/previews.mjs`.
+`npm test` проверяет изменение свойств и повторную сборку. Скрипт `check.mjs` читает галерею и ZIP, сверяет порядок, размеры, прозрачность, цвета цифр и файлы плагина. Скрипт `effects.mjs` сравнивает 19 вариантов наложения слоёв. Обновить иллюстрации для README можно командой `npm run example && node scripts/previews.mjs`.
 
 <details>
 <summary><strong>Python, проверка каталога и браузерные тесты</strong></summary>

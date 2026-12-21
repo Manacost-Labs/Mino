@@ -11,3 +11,5 @@ const mummy = cards.find((card) => card.id === "CORE_ULD_723");
 const examples = [[], ["reborn"], ["reborn", "shield"]].map((effects) => ({ ...mummy, effects }));
 const lineup = composeLineup(await compose("build/cache", examples, sources));
 await sharp(lineup.toBuffer("image/png")).resize(960).webp({ quality: 94 }).toFile("docs/reborn.webp");
+
+await sharp("dist/example/standard-minions.png").resize(960).webp({ quality: 94 }).toFile("docs/example.webp");
