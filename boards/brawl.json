@@ -1,0 +1,7 @@
+[
+  {"id": "GVG_114", "name": "Старый крошшер Снида", "stats": [5, 7], "effects": ["legendary", "death", "gold"], "baseStats": [5, 7], "text": "Предсмертный хрип: призывает случайное легендарное существо.", "image": "https://art.hearthstonejson.com/v1/render/latest/ruRU/512x/GVG_114.png"},
+  {"id": "EX1_008", "name": "Сквайр Авангарда", "stats": [1, 1], "effects": ["shield"], "baseStats": [1, 1], "text": "Божественный щит", "image": "https://art.hearthstonejson.com/v1/render/latest/ruRU/512x/EX1_008.png"},
+  {"id": "EX1_016", "name": "Сильвана Ветрокрылая", "stats": [5, 5], "effects": ["legendary", "death", "gold"], "baseStats": [5, 5], "text": "Предсмертный хрип: вы получаете контроль над случайным существом противника.", "image": "https://art.hearthstonejson.com/v1/render/latest/ruRU/512x/EX1_016.png"},
+  {"id": "EX1_170", "name": "Императорская кобра", "stats": [2, 3], "effects": ["poison"], "baseStats": [2, 3], "text": "Яд", "image": "https://art.hearthstonejson.com/v1/render/latest/ruRU/512x/EX1_170.png"},
+  {"id": "EX1_298", "name": "Рагнарос Повелитель Огня", "stats": [8, 8], "effects": ["legendary", "trigger"], "baseStats": [8, 8], "text": "Не может атаковать. В конце вашего хода наносит 8 ед. урона случайному противнику.", "image": "https://art.hearthstonejson.com/v1/render/latest/ruRU/512x/EX1_298.png"}
+]

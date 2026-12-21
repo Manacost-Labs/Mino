@@ -5,10 +5,11 @@ import argparse
 import base64
 import io
 import json
+import re
 from pathlib import Path
 
 from PIL import Image
-from scripts.assets import extract_client_assets, prepare_assets
+from scripts.assets import SOURCES, extract_client_assets, prepare_assets
 from scripts.compose import compose, lineup
 
 ROOT = Path(__file__).resolve().parent
@@ -41,6 +42,9 @@ def browser_entry(card, portrait, cache):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    modes = json.loads((ROOT / "boards/modes.json").read_text(encoding="utf-8"))
+    parser.add_argument("--mode", choices=modes, default="battlegrounds")
+    parser.add_argument("--cards", type=Path)
     parser.add_argument("--game-dir", type=Path, default=Path("/Applications/Hearthstone"))
     parser.add_argument("--cache", type=Path, default=ROOT / "build/cache")
     parser.add_argument("--out", type=Path, default=ROOT / "dist")
@@ -52,18 +56,30 @@ def main():
         print((args.cache / "client").resolve())
         return
 
-    cards = json.loads((ROOT / "cards.json").read_text(encoding="utf-8"))
+    preset = "cards.json" if args.mode == "battlegrounds" else f"boards/{args.mode}.json"
+    cards = json.loads((args.cards or ROOT / preset).read_text(encoding="utf-8"))
+    if not isinstance(cards, list) or not 1 <= len(cards) <= 7:
+        parser.error("Expected 1–7 minions")
+    effects = {"taunt", "gold", *SOURCES["layers"]}
+    for card in cards:
+        if (not re.fullmatch(r"[a-zA-Z0-9_]+", card["id"]) or not isinstance(card["effects"], list)
+                or set(card["effects"]) - effects
+                or any(len(pair) != 2 or not all(type(v) is int for v in pair)
+                       for pair in (card["stats"], card["baseStats"]))):
+            parser.error(f"Invalid minion or unknown effect: {card['id']}")
     prepare_assets(cards, args.cache, args.game_dir)
     portraits = compose(args.cache, cards)
 
     args.out.mkdir(parents=True, exist_ok=True)
-    png = args.out / "battlegrounds-seven-minions.png"
+    prefix = "battlegrounds-seven" if args.mode == "battlegrounds" and len(cards) == 7 else args.mode
+    png = args.out / f"{prefix}-minions.png"
     lineup(portraits).save(png, optimize=True)
 
     entries = [browser_entry(card, portrait, args.cache) for card, portrait in zip(cards, portraits, strict=True)]
     payload = json.dumps(entries, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     template = (ROOT / "web/index.html").read_text(encoding="utf-8")
-    page = args.out / "battlegrounds-hover.html"
+    template = template.replace("__TITLE__", modes[args.mode])
+    page = args.out / f"{args.mode}-hover.html"
     for key, path in (("__BOARD_CSS__", "board.css"), ("__BOARD_JS__", "board.js")):
         template = template.replace(key, (ROOT / "web" / path).read_text(encoding="utf-8"))
     page.write_text(template.replace("__ASSETS__", payload), encoding="utf-8")

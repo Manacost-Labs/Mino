@@ -1,0 +1,9 @@
+[
+  {"id": "CORE_GVG_085", "name": "Раздражатор", "stats": [1, 2], "effects": ["shield", "taunt"], "baseStats": [1, 2], "text": "Провокация Божественный щит", "image": "https://art.hearthstonejson.com/v1/render/latest/ruRU/512x/CORE_GVG_085.png"},
+  {"id": "CORE_ULD_723", "name": "Мурмия", "stats": [1, 1], "effects": ["reborn"], "baseStats": [1, 1], "text": "Перерождение", "image": "https://art.hearthstonejson.com/v1/render/latest/ruRU/512x/CORE_ULD_723.png"},
+  {"id": "CORE_EX1_096", "name": "Собиратель сокровищ", "stats": [2, 1], "effects": ["death"], "baseStats": [2, 1], "text": "Предсмертный хрип: вы берете карту.", "image": "https://art.hearthstonejson.com/v1/render/latest/ruRU/512x/CORE_EX1_096.png"},
+  {"id": "RLK_223", "name": "Тассариан", "stats": [3, 3], "effects": ["legendary", "death", "reborn"], "baseStats": [3, 3], "text": "Перерождение Боевой клич и предсмертный хрип: наносит 2 ед. урона случайному противнику.", "image": "https://art.hearthstonejson.com/v1/render/latest/ruRU/512x/RLK_223.png"},
+  {"id": "CORE_EX1_010", "name": "Ворген-разведчик", "stats": [2, 1], "effects": ["stealth"], "baseStats": [2, 1], "text": "Маскировка", "image": "https://art.hearthstonejson.com/v1/render/latest/ruRU/512x/CORE_EX1_010.png"},
+  {"id": "CORE_GVG_103", "name": "Микроробот", "stats": [1, 2], "effects": ["trigger"], "baseStats": [1, 2], "text": "Получает +1 к атаке в начале каждого хода.", "image": "https://art.hearthstonejson.com/v1/render/latest/ruRU/512x/CORE_GVG_103.png"},
+  {"id": "CORE_CS2_179", "name": "Щитоносец Сен'джин", "stats": [3, 5], "effects": ["taunt"], "baseStats": [3, 5], "text": "Провокация", "image": "https://art.hearthstonejson.com/v1/render/latest/ruRU/512x/CORE_CS2_179.png"}
+]

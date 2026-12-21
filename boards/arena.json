@@ -1,0 +1,7 @@
+[
+  {"id": "CORE_CS2_179", "name": "Щитоносец Сен'джин", "stats": [3, 2], "effects": ["taunt"], "baseStats": [3, 5], "text": "Провокация", "image": "https://art.hearthstonejson.com/v1/render/latest/ruRU/512x/CORE_CS2_179.png"},
+  {"id": "CORE_EX1_096", "name": "Собиратель сокровищ", "stats": [2, 1], "effects": ["death"], "baseStats": [2, 1], "text": "Предсмертный хрип: вы берете карту.", "image": "https://art.hearthstonejson.com/v1/render/latest/ruRU/512x/CORE_EX1_096.png"},
+  {"id": "CORE_ULD_723", "name": "Мурмия", "stats": [1, 1], "effects": ["reborn"], "baseStats": [1, 1], "text": "Перерождение", "image": "https://art.hearthstonejson.com/v1/render/latest/ruRU/512x/CORE_ULD_723.png"},
+  {"id": "CORE_GVG_085", "name": "Раздражатор", "stats": [1, 2], "effects": ["shield", "taunt"], "baseStats": [1, 2], "text": "Провокация Божественный щит", "image": "https://art.hearthstonejson.com/v1/render/latest/ruRU/512x/CORE_GVG_085.png"},
+  {"id": "CORE_GVG_103", "name": "Микроробот", "stats": [4, 2], "effects": ["trigger"], "baseStats": [1, 2], "text": "Получает +1 к атаке в начале каждого хода.", "image": "https://art.hearthstonejson.com/v1/render/latest/ruRU/512x/CORE_GVG_103.png"}
+]

@@ -113,58 +113,70 @@ function formatStat(value) {
   return (value / 1000).toFixed(1).replace(/\.0$/, "").replace(".", ",") + "k";
 }
 
-function playPortrait(card, art, sprites, apertures, wind) {
+function playPortrait(card, art, sprites, apertures, wind, { stats, layers }) {
   const effect = new Set(card.effects);
-  const frame = "inplay_minion_hide_stats" + (effect.has("gold") ? "_premium" : "");
+  const frame = "inplay_minion" + (effect.has("gold") ? "_premium" : "");
   const canvas = createCanvas(WIDTH, HEIGHT);
   const context = canvas.getContext("2d");
   context.imageSmoothingQuality = "high";
   function layer(name) {
     context.drawImage(sprites[name], 0, 0, WIDTH, HEIGHT);
   }
-  if (effect.has("taunt")) layer("inplay_minion_taunt");
+  if (effect.has("taunt")) layer(effect.has("gold") ? "inplay_minion_taunt_premium" : "inplay_minion_taunt");
   context.drawImage(clippedPortrait(art, apertures[frame]), 0, 0);
   layer(frame);
-  if (effect.has("shield")) layer("inplay_minion_divine_shield");
-  if (effect.has("wind")) context.drawImage(wind, 0, 0);
-  if (effect.has("death")) layer("icon_deathrattle");
+  for (const [key, sprite] of Object.entries(layers)) {
+    if (!effect.has(key)) continue;
+    if (key === "wind") context.drawImage(wind, 0, 0);
+    else layer(key === "legendary" && effect.has("gold") ? sprite + "_premium" : sprite);
+  }
 
-  context.fillStyle = "#38f424";
   context.strokeStyle = "#0e120d";
   context.lineJoin = "round";
-  context.textAlign = "center";
-  context.textBaseline = "alphabetic";
+  context.font = `${stats.fontSize * SCALE}px "${FONT}"`;
+  context.lineWidth = 6 * SCALE;
   for (const [index, raw] of card.stats.entries()) {
+    const center = stats.centers[index];
+    const base = card.baseStats[index];
+    const damaged = index === 1 && raw < (card.maxHealth ?? base);
+    context.fillStyle = damaged ? "#ff2424" : raw > base ? "#00ef00" : "#ffffff";
+    // Center the visible ink, including the outline and any decimal comma.
     const stat = formatStat(raw);
-    const compact = stat.length > 3;
-    context.font = `${(compact ? 46 : 53) * SCALE}px "${FONT}"`;
-    const metrics = context.measureText(stat);
-    const y = 247 * SCALE + (metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2;
-    const x = (index === 0 ? 79 : 221) * SCALE;
-    context.lineWidth = (compact ? 6 : 8) * SCALE;
+    const m = context.measureText(stat);
+    const inkWidth = m.actualBoundingBoxLeft + m.actualBoundingBoxRight + context.lineWidth;
+    const inkHeight = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent + context.lineWidth;
+    context.save();
+    context.translate(center[0] * SCALE, center[1] * SCALE);
+    context.scale(Math.min(1, stats.maxWidth * SCALE / inkWidth), Math.min(1, stats.maxHeight * SCALE / inkHeight));
+    const x = (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2;
+    const y = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
     context.strokeText(stat, x, y);
     context.fillText(stat, x, y);
+    context.restore();
   }
   return canvas;
 }
 
-export async function compose(cache, cards, spriteNames) {
+export async function compose(cache, cards, sources) {
   const client = join(cache, "client");
   if (!GlobalFonts.registerFromPath(join(client, "Belwe.ttf"), FONT)) {
     throw new Error("The client Belwe.ttf could not be loaded");
   }
   const sprites = Object.fromEntries(await Promise.all(
-    spriteNames.map(async (name) => [name, await loadImage(join(cache, "sprites", name + ".png"))]),
+    sources.sprites.map(async (name) => [name, await loadImage(join(cache, "sprites", name + ".png"))]),
   ));
+  if (cards.some((card) => card.effects.includes("reborn"))) {
+    sprites.reborn = await loadImage(join(import.meta.dirname, "reborn.png"));
+  }
   const apertures = Object.fromEntries(
-    ["inplay_minion_hide_stats", "inplay_minion_hide_stats_premium"]
+    ["inplay_minion", "inplay_minion_premium"]
       .map((name) => [name, frameAperture(sprites[name])]),
   );
   const wind = cards.some((card) => card.effects.includes("wind"))
     ? await renderWind(client, WIDTH, HEIGHT, SCALE)
     : null;
   return Promise.all(cards.map(async (card) => playPortrait(
-    card, await loadImage(join(cache, "art", card.id + ".webp")), sprites, apertures, wind,
+    card, await loadImage(join(cache, "art", card.id + ".webp")), sprites, apertures, wind, sources,
   )));
 }
 

@@ -1,11 +1,50 @@
 {
   "artBase": "https://art.hearthstonejson.com/v1/512x",
-  "spriteBase": "https://raw.githubusercontent.com/HearthSim/Joust/112f7c30956cdb625d37f6457812b2b09d5279ea/assets/images",
+  "spriteBase": "https://raw.githubusercontent.com/prom3theu5/Joust/ec56ce21c57d55002bfcb2a4ab46ab893b01468c/assets/images",
+  "stats": {
+    "centers": [
+      [
+        89,
+        245
+      ],
+      [
+        212,
+        245
+      ]
+    ],
+    "fontSize": 52,
+    "maxWidth": 98,
+    "maxHeight": 42
+  },
   "sprites": [
-    "inplay_minion_hide_stats",
-    "inplay_minion_hide_stats_premium",
+    "inplay_minion",
+    "inplay_minion_premium",
     "inplay_minion_taunt",
+    "inplay_minion_taunt_premium",
+    "inplay_minion_legendary_premium",
+    "inplay_minion_stealth",
     "inplay_minion_divine_shield",
+    "inplay_minion_legendary",
+    "inplay_minion_frozen",
+    "inplay_minion_immune",
+    "inplay_minion_silenced",
+    "inplay_minion_untargetable",
+    "icon_trigger",
+    "icon_poisonous",
     "icon_deathrattle"
-  ]
+  ],
+  "layers": {
+    "stealth": "inplay_minion_stealth",
+    "wind": "wind",
+    "shield": "inplay_minion_divine_shield",
+    "reborn": "reborn",
+    "legendary": "inplay_minion_legendary",
+    "frozen": "inplay_minion_frozen",
+    "immune": "inplay_minion_immune",
+    "silenced": "inplay_minion_silenced",
+    "untargetable": "inplay_minion_untargetable",
+    "trigger": "icon_trigger",
+    "poison": "icon_poisonous",
+    "death": "icon_deathrattle"
+  }
 }

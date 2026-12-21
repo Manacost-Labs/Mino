@@ -1,9 +1,12 @@
 """Composite the original assets and project the in-game Windfury mesh."""
 
 import math
+from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageOps
+
+from .assets import SOURCES
 
 SCALE = 2
 SIZE = (300 * SCALE, 350 * SCALE)
@@ -89,13 +92,13 @@ def apply(layer, asset):
     layer.alpha_composite(asset.resize(SIZE, Image.Resampling.LANCZOS))
 
 
-def assemble(cache, card, wind, fonts):
+def assemble(cache, card, wind, font):
     flags = card["effects"]
     attack, health = map(stat_label, card["stats"])
     layer = Image.new("RGBA", SIZE)
     if "taunt" in flags:
-        apply(layer, sprite(cache, "inplay_minion_taunt"))
-    frame = sprite(cache, "inplay_minion_hide_stats" + ("_premium" if "gold" in flags else ""))
+        apply(layer, sprite(cache, "inplay_minion_taunt_premium" if "gold" in flags else "inplay_minion_taunt"))
+    frame = sprite(cache, "inplay_minion" + ("_premium" if "gold" in flags else ""))
     mask = portrait_mask(frame)
     left, top, right, bottom = mask.getbbox()
     # Extend color under the solid rim so the original antialiasing has no gaps.
@@ -108,19 +111,35 @@ def assemble(cache, card, wind, fonts):
     portrait.putalpha(ImageChops.multiply(portrait.getchannel("A"), mask))
     layer.alpha_composite(portrait)
     apply(layer, frame)
-    if "shield" in flags:
-        apply(layer, sprite(cache, "inplay_minion_divine_shield"))
-    if "wind" in flags:
-        layer.alpha_composite(wind)
-    if "death" in flags:
-        apply(layer, sprite(cache, "icon_deathrattle"))
+    for key, name in SOURCES["layers"].items():
+        if key not in flags:
+            continue
+        if key == "wind":
+            layer.alpha_composite(wind)
+        elif key == "reborn":
+            with Image.open(Path(__file__).with_name("reborn.png")) as overlay:
+                layer.alpha_composite(overlay)
+        else:
+            if key == "legendary" and "gold" in flags:
+                name += "_premium"
+            apply(layer, sprite(cache, name))
 
-    draw = ImageDraw.Draw(layer)
-    for position, stat in ((79, attack), (221, health)):
-        compact = len(stat) > 3
-        family = fonts[compact]
-        draw.text((position * SCALE, 247 * SCALE), stat, fill="#38f424", font=family, anchor="mm",
-                  stroke_width=(3 if compact else 4) * SCALE, stroke_fill="#0e120d")
+    layout = SOURCES["stats"]
+    for index, (cx, cy) in enumerate(layout["centers"]):
+        stat = (attack, health)[index]
+        raw, base = card["stats"][index], card["baseStats"][index]
+        damaged = index == 1 and raw < card.get("maxHealth", base)
+        color = "#ff2424" if damaged else "#00ef00" if raw > base else "#ffffff"
+        # Fit the visible ink, including the outline and any decimal comma.
+        stroke = 3 * SCALE
+        left, top, right, bottom = font.getbbox(stat, stroke_width=stroke)
+        label = Image.new("RGBA", (right - left, bottom - top))
+        ImageDraw.Draw(label).text((-left, -top), stat, fill=color, font=font,
+                                   stroke_width=stroke, stroke_fill="#0e120d")
+        label = label.crop(label.getbbox())
+        size = min(label.width, layout["maxWidth"] * SCALE), min(label.height, layout["maxHeight"] * SCALE)
+        label = label.resize(size, Image.Resampling.LANCZOS)
+        layer.alpha_composite(label, (cx * SCALE - label.width // 2, cy * SCALE - label.height // 2))
     return layer
 
 
@@ -132,12 +151,9 @@ def stat_label(value):
 
 def compose(cache, cards):
     font = cache / "client" / "Belwe.ttf"
-    fonts = {
-        False: ImageFont.truetype(font, 53 * SCALE),
-        True: ImageFont.truetype(font, 46 * SCALE),
-    }
+    family = ImageFont.truetype(font, SOURCES["stats"]["fontSize"] * SCALE)
     wind = render_mesh_wind(cache) if any("wind" in card["effects"] for card in cards) else None
-    return [assemble(cache, card, wind, fonts) for card in cards]
+    return [assemble(cache, card, wind, family) for card in cards]
 
 
 def lineup(portraits):

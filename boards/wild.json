@@ -1,0 +1,9 @@
+[
+  {"id": "EX1_016", "name": "Сильвана Ветрокрылая", "stats": [5, 5], "effects": ["legendary", "death"], "baseStats": [5, 5], "text": "Предсмертный хрип: вы получаете контроль над случайным существом противника.", "image": "https://art.hearthstonejson.com/v1/render/latest/ruRU/512x/EX1_016.png"},
+  {"id": "EX1_170", "name": "Императорская кобра", "stats": [2, 3], "effects": ["poison"], "baseStats": [2, 3], "text": "Яд", "image": "https://art.hearthstonejson.com/v1/render/latest/ruRU/512x/EX1_170.png"},
+  {"id": "EX1_021", "name": "Провидец Траллмара", "stats": [2, 3], "effects": ["wind"], "baseStats": [2, 3], "text": "Неистовство ветра", "image": "https://art.hearthstonejson.com/v1/render/latest/ruRU/512x/EX1_021.png"},
+  {"id": "ICC_314", "name": "Король-лич", "stats": [8, 8], "effects": ["legendary", "taunt", "trigger"], "baseStats": [8, 8], "text": "Провокация В конце вашего хода вы кладете в руку случайную карту Короля-лича.", "image": "https://art.hearthstonejson.com/v1/render/latest/ruRU/512x/ICC_314.png"},
+  {"id": "EX1_298", "name": "Рагнарос Повелитель Огня", "stats": [8, 8], "effects": ["legendary", "trigger"], "baseStats": [8, 8], "text": "Не может атаковать. В конце вашего хода наносит 8 ед. урона случайному противнику.", "image": "https://art.hearthstonejson.com/v1/render/latest/ruRU/512x/EX1_298.png"},
+  {"id": "FP1_013", "name": "Кел'Тузад", "stats": [6, 8], "effects": ["legendary", "trigger"], "baseStats": [6, 8], "text": "В конце каждого хода призывает всех ваших существ, погибших на этом ходу.", "image": "https://art.hearthstonejson.com/v1/render/latest/ruRU/512x/FP1_013.png"},
+  {"id": "EX1_008", "name": "Сквайр Авангарда", "stats": [1, 1], "effects": ["shield"], "baseStats": [1, 1], "text": "Божественный щит", "image": "https://art.hearthstonejson.com/v1/render/latest/ruRU/512x/EX1_008.png"}
+]

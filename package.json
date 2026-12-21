@@ -1,5 +1,5 @@
 {
-  "name": "buildbgframe",
+  "name": "mino",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -8,6 +8,7 @@
   },
   "scripts": {
     "assets:unity": "uv run --python 3.14 --with-requirements requirements.txt python build.py --client-assets-only",
+    "build:all": "node scripts/gallery.mjs",
     "build": "node build.mjs",
     "build:wordpress": "node build.mjs --wordpress"
   },
